@@ -66,10 +66,9 @@ function Menu() {
               labelKey: 'menu.item.firstReading', icon: '🔤', path: FIRST_READING_PATH,
               progressKey: FIRST_READING_PROGRESS, totalItems: readingRounds.length, fixedOrder: true,
             },
-          ] : [
-            { labelKey: 'menu.item.uppercase', icon: '🔤', path: '/learn?start=A&stop=Z', progressKey: 'learn:A-Z', totalItems: 26 },
-            { labelKey: 'menu.item.lowercase', icon: '🔡', path: '/learn?start=a&stop=z', progressKey: 'learn:a-z', totalItems: 26 },
-          ]),
+          ] : []),
+          { labelKey: 'menu.item.uppercase', icon: '🔤', path: '/learn?start=A&stop=Z', progressKey: 'learn:A-Z', totalItems: 26 },
+          { labelKey: 'menu.item.lowercase', icon: '🔡', path: '/learn?start=a&stop=z', progressKey: 'learn:a-z', totalItems: 26 },
           { labelKey: 'menu.item.colors', icon: '🎨', path: '/colors?a=1', progressKey: 'colors', totalItems: colorItems.length },
         ],
       },

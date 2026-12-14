@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import {
   FIRST_READING_PROGRESS,
@@ -28,6 +28,8 @@ function ReadingCourse() {
   const [quiz, setQuiz] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [unlocking, setUnlocking] = useState(false);
+  const [cueFailed, setCueFailed] = useState(false);
+  const speechRequest = useRef(null);
   const { speak, soundEnabled, audioUnlocked, unlockAudio, permissionIssue, clearPermissionIssue } = useAudio();
   const round = readingRounds[index];
   const listen = t('reading.listen');
@@ -39,11 +41,22 @@ function ReadingCourse() {
     : [round.speech, round.word].filter(Boolean).join('. '));
   const prompt = cueSpeech ? `${instruction} ${cueSpeech}.` : instruction;
   const hasAudio = soundEnabled && audioUnlocked;
-  const showTextCue = !hasAudio || Boolean(permissionIssue);
+  const showTextCue = !hasAudio || cueFailed;
+
+  const speakReading = useCallback(async (text, isCue = false) => {
+    speechRequest.current?.abort();
+    const request = new AbortController();
+    speechRequest.current = request;
+    const result = await speak(text, { signal: request.signal });
+    if (isCue && !request.signal.aborted && result) {
+      setCueFailed(!result.ok);
+    }
+  }, [speak]);
 
   useEffect(() => {
-    if (hasAudio) speak(prompt);
-  }, [hasAudio, prompt, speak]);
+    if (hasAudio) speakReading(prompt, true);
+    return () => speechRequest.current?.abort();
+  }, [hasAudio, prompt, speakReading]);
 
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
@@ -57,7 +70,7 @@ function ReadingCourse() {
     const correct = choice === round.answer;
     if (correct) markComplete(FIRST_READING_PROGRESS, round.id);
     setFeedback({ correct, choice });
-    if (hasAudio) speak(t(correct ? 'feedback.success' : 'feedback.wrongSpeech'));
+    if (hasAudio) speakReading(t(correct ? 'feedback.success' : 'feedback.wrongSpeech'));
   }
 
   function goTo(nextIndex) {
@@ -85,7 +98,7 @@ function ReadingCourse() {
       )}
       <p>{instruction}</p>
       {hasAudio && (
-        <button type="button" onClick={() => speak(prompt)}>🔊 {listen}</button>
+        <button type="button" onClick={() => speakReading(prompt, true)}>🔊 {listen}</button>
       )}
       {!round ? (
         <div className="reading-choices">

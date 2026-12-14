@@ -21,7 +21,8 @@ function getSpeechSynthesis() {
   return window.speechSynthesis;
 }
 
-function waitForVoices(speechSynthesis, waitMs = VOICES_WAIT_MS) {
+function waitForVoices(speechSynthesis, waitMs = VOICES_WAIT_MS, signal) {
+  if (signal?.aborted) return Promise.resolve([]);
   const existing = speechSynthesis.getVoices();
   if (existing.length > 0) {
     return Promise.resolve(existing);
@@ -33,6 +34,7 @@ function waitForVoices(speechSynthesis, waitMs = VOICES_WAIT_MS) {
       if (settled) return;
       settled = true;
       speechSynthesis.removeEventListener('voiceschanged', onVoicesChanged);
+      signal?.removeEventListener('abort', onAbort);
       clearTimeout(timeoutId);
       resolve(voices);
     };
@@ -40,11 +42,13 @@ function waitForVoices(speechSynthesis, waitMs = VOICES_WAIT_MS) {
     const onVoicesChanged = () => {
       finish(speechSynthesis.getVoices());
     };
+    const onAbort = () => finish([]);
 
     speechSynthesis.addEventListener('voiceschanged', onVoicesChanged);
     const timeoutId = setTimeout(() => {
       finish(speechSynthesis.getVoices());
     }, waitMs);
+    signal?.addEventListener('abort', onAbort, { once: true });
 
     // Some engines only populate voices after an explicit getVoices() call.
     speechSynthesis.getVoices();
@@ -130,17 +134,14 @@ async function unlockAudioPlayback() {
 /**
  * Speak text via the Web Speech API.
  * Always settles, even on older phones where speak() can hang without onend/onerror.
- * Resolves to { ok, issue }.
+ * Resolves to { ok, issue }. A signal discards pending work; use
+ * speechSynthesis.cancel() to stop playback already submitted to the browser.
  */
 function speakText(
   text,
-  { enabled = true, rate = 0.85, timeoutMs = SPEAK_TIMEOUT_MS, lang = 'pl-PL' } = {}
+  { enabled = true, rate = 0.85, timeoutMs = SPEAK_TIMEOUT_MS, lang = 'pl-PL', signal } = {}
 ) {
-  if (!text) {
-    return Promise.resolve(okResult());
-  }
-
-  if (!enabled) {
+  if (!text || !enabled || signal?.aborted) {
     return Promise.resolve(okResult());
   }
 
@@ -159,6 +160,7 @@ function speakText(
     const finish = (issue = null) => {
       if (settled) return;
       settled = true;
+      signal?.removeEventListener('abort', onAbort);
       clearTimeout(timeoutId);
       clearTimeout(startWatchId);
       if (speakDelayId !== null) {
@@ -166,6 +168,8 @@ function speakText(
       }
       resolve(issue ? issueResult(issue) : okResult());
     };
+
+    const onAbort = () => finish();
 
     const timeoutId = setTimeout(() => {
       // Hang with no start often means autoplay/sound blocked.
@@ -178,6 +182,7 @@ function speakText(
         sawStart = true;
       }
     }, 250);
+    signal?.addEventListener('abort', onAbort, { once: true });
 
     const queueUtterance = (voices) => {
       if (settled) return;
@@ -229,7 +234,7 @@ function speakText(
         // ignore cancel/resume failures on limited engines
       }
 
-      waitForVoices(speechSynthesis).then(queueUtterance, () => finish(ISSUE_BLOCKED));
+      waitForVoices(speechSynthesis, VOICES_WAIT_MS, signal).then(queueUtterance, () => finish(ISSUE_BLOCKED));
     } catch {
       finish(ISSUE_BLOCKED);
     }

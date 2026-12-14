@@ -47,12 +47,15 @@ export function useAudio() {
     return audioContextRef.current;
   }, []);
 
-  const speak = useCallback(async (text) => {
+  const speak = useCallback(async (text, { signal } = {}) => {
     const result = await speakText(text, {
       enabled: getSoundEnabled(),
       rate: getSpeechRate(),
       lang: speechLang,
+      signal,
     });
+
+    if (signal?.aborted) return result;
 
     if (result?.issue) {
       setPermissionIssue(result.issue);

@@ -1,20 +1,31 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { FIRST_READING_PROGRESS, readingRounds } from '../config/firstReading';
+import { MemoryRouter } from 'react-router-dom';
+import App from '../App';
+import { FIRST_READING_PATH, FIRST_READING_PROGRESS, readingRounds } from '../config/firstReading';
+import { ISSUE_BLOCKED } from '../utils/audioPermissions';
 import { getCompletedCount, loadProgress, markItemComplete } from '../utils/learningProgress';
 import { setAudioUnlocked, setSoundEnabled } from '../utils/audioSettings';
 import { speakText } from '../utils/speech';
 import FirstReading from './FirstReading';
 
-jest.mock('react-router-dom', () => ({ Link: () => null, Navigate: () => null }), { virtual: true });
-jest.mock('../utils/speech', () => ({ speakText: jest.fn() }));
+jest.mock('react-router-dom', () => {
+  // CRA's Jest does not resolve React Router 7's DOM re-export package.
+  global.TextEncoder ??= require('util').TextEncoder;
+  return jest.requireActual('react-router');
+}, { virtual: true });
+jest.mock('../utils/speech', () => ({
+  ...jest.requireActual('../utils/speech'),
+  speakText: jest.fn(),
+}));
+jest.mock('./PwaInstallBanner', () => () => null);
 
 let container;
 let root;
 
-function mount() {
+function mount(element = <MemoryRouter><FirstReading /></MemoryRouter>) {
   root = createRoot(container);
-  act(() => root.render(<FirstReading />));
+  act(() => root.render(element));
 }
 
 function tap(text) {
@@ -28,7 +39,8 @@ beforeEach(() => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   localStorage.clear();
   sessionStorage.clear();
-  speakText.mockClear();
+  speakText.mockReset();
+  window.history.replaceState(null, '', '/menu');
   container = document.createElement('div');
   document.body.appendChild(container);
 });
@@ -36,6 +48,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  jest.useRealTimers();
   delete global.IS_REACT_ACT_ENVIRONMENT;
 });
 
@@ -90,4 +103,95 @@ it('can be replayed after completion without resetting stored progress', () => {
   tap('🔁 Zagraj jeszcze raz');
   expect(container.textContent).toContain('A a');
   expect(getCompletedCount(FIRST_READING_PROGRESS)).toBe(readingRounds.length);
+});
+
+it.each([
+  ['syllable:ma', 'ma', 'la'],
+  ['word:mama', 'ma–ma', 'mapa'],
+])('keeps the text cue for %s after dismissing the audio error', async (id, cue, wrongAnswer) => {
+  setAudioUnlocked(true);
+  speakText.mockResolvedValue({ ok: false, issue: ISSUE_BLOCKED });
+  for (const round of readingRounds.slice(0, readingRounds.findIndex((round) => round.id === id))) {
+    markItemComplete(FIRST_READING_PROGRESS, round.id);
+  }
+  mount();
+  await act(async () => tap('▶️ Zagraj'));
+  expect(container.querySelector('.reading-card').textContent).toBe(cue);
+
+  const alert = container.querySelector('[role=alert]');
+  expect(alert).not.toBeNull();
+  act(() => alert.querySelector('button').click());
+  expect(container.querySelector('[role=alert]')).toBeNull();
+  expect(container.querySelector('.reading-card').textContent).toBe(cue);
+
+  speakText.mockResolvedValue({ ok: true, issue: null });
+  await act(async () => tap(wrongAnswer));
+  expect(container.querySelector('.reading-card').textContent).toBe(cue);
+  await act(async () => tap('🔊 Posłuchaj'));
+  expect(container.querySelector('.reading-card').textContent).toBe('');
+});
+
+it('does not speak a queued cue after returning to the menu before voices load', async () => {
+  jest.useFakeTimers('legacy');
+  setAudioUnlocked(true);
+  const originalUtterance = global.SpeechSynthesisUtterance;
+  global.SpeechSynthesisUtterance = function (text) { this.text = text; };
+  const synth = new EventTarget();
+  Object.assign(synth, {
+    getVoices: jest.fn(() => []),
+    cancel: jest.fn(),
+    speak: jest.fn(),
+  });
+  window.speechSynthesis = synth;
+  speakText.mockImplementation(jest.requireActual('../utils/speech').speakText);
+  window.history.replaceState(null, '', FIRST_READING_PATH);
+
+  try {
+    mount(<App />);
+    expect(synth.getVoices).toHaveBeenCalled();
+    expect(synth.speak).not.toHaveBeenCalled();
+    synth.cancel.mockClear();
+    act(() => container.querySelector('a[href="/menu"]').click());
+    expect(container.querySelector('.menu-container')).not.toBeNull();
+    expect(synth.cancel).toHaveBeenCalled();
+
+    await act(async () => {
+      synth.getVoices.mockReturnValue([{ lang: 'pl-PL' }]);
+      synth.dispatchEvent(new Event('voiceschanged'));
+      await Promise.resolve();
+      jest.runOnlyPendingTimers();
+    });
+    expect(synth.speak).not.toHaveBeenCalled();
+  } finally {
+    delete window.speechSynthesis;
+    global.SpeechSynthesisUtterance = originalUtterance;
+  }
+});
+
+it('links the Polish course alongside both A–Z exercises and shows their independent progress', () => {
+  setSoundEnabled(false);
+  localStorage.setItem('testMode', 'true');
+  localStorage.setItem('randomize', 'true');
+  markItemComplete('learn:A-Z', 'A');
+  markItemComplete('learn:a-z', 'a');
+  markItemComplete('learn:a-z', 'b');
+  mount(<App />);
+
+  const courseLink = () => container.querySelector(`a[href="${FIRST_READING_PATH}"]`);
+  const expectProgress = (link, completed, total) => {
+    expect(link).not.toBeNull();
+    const progress = link.querySelector('[role=progressbar]');
+    expect(progress.getAttribute('aria-valuenow')).toBe(String(completed));
+    expect(progress.getAttribute('aria-valuemax')).toBe(String(total));
+  };
+  expectProgress(courseLink(), 0, readingRounds.length);
+  act(() => courseLink().click());
+  expect(container.textContent).toContain('A a');
+  tap('▶️ Zagraj');
+  tap('A');
+  act(() => container.querySelector('a[href="/menu"]').click());
+
+  expectProgress(courseLink(), 1, readingRounds.length);
+  expectProgress(container.querySelector('a[href="/learn?start=A&stop=Z&count=2&randomize=1"]'), 1, 26);
+  expectProgress(container.querySelector('a[href="/learn?start=a&stop=z&count=2&randomize=1"]'), 2, 26);
 });

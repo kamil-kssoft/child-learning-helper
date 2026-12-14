@@ -295,6 +295,29 @@ const flagItems = [
   { value: '🇦🇱', labels: { pl: 'Albania', en: 'Albania', it: 'Albania' } },
   { value: '🇪🇺', labels: { pl: 'Europa', en: 'Europe', it: 'Europa' } },
   { value: '🇲🇹', labels: { pl: 'Malta', en: 'Malta', it: 'Malta' } },
+  // World Bank, Population, total (SP.POP.TOTL), 2025; countries and territories
+  // excluding aggregates and existing flags, in descending population order:
+  // https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?date=2025&format=json&per_page=400
+  { value: '🇮🇳', labels: { pl: 'Indie', en: 'India', it: 'India' } },
+  { value: '🇮🇩', labels: { pl: 'Indonezja', en: 'Indonesia', it: 'Indonesia' } },
+  { value: '🇵🇰', labels: { pl: 'Pakistan', en: 'Pakistan', it: 'Pakistan' } },
+  { value: '🇳🇬', labels: { pl: 'Nigeria', en: 'Nigeria', it: 'Nigeria' } },
+  { value: '🇧🇷', labels: { pl: 'Brazylia', en: 'Brazil', it: 'Brasile' } },
+  { value: '🇧🇩', labels: { pl: 'Bangladesz', en: 'Bangladesh', it: 'Bangladesh' } },
+  { value: '🇷🇺', labels: { pl: 'Rosja', en: 'Russia', it: 'Russia' } },
+  { value: '🇪🇹', labels: { pl: 'Etiopia', en: 'Ethiopia', it: 'Etiopia' } },
+  { value: '🇵🇭', labels: { pl: 'Filipiny', en: 'Philippines', it: 'Filippine' } },
+  { value: '🇨🇩', labels: { pl: 'Demokratyczna Republika Konga', en: 'Democratic Republic of the Congo', it: 'Repubblica Democratica del Congo' } },
+  { value: '🇻🇳', labels: { pl: 'Wietnam', en: 'Vietnam', it: 'Vietnam' } },
+  { value: '🇮🇷', labels: { pl: 'Iran', en: 'Iran', it: 'Iran' } },
+  { value: '🇹🇿', labels: { pl: 'Tanzania', en: 'Tanzania', it: 'Tanzania' } },
+  { value: '🇿🇦', labels: { pl: 'Republika Południowej Afryki', en: 'South Africa', it: 'Sudafrica' } },
+  { value: '🇰🇪', labels: { pl: 'Kenia', en: 'Kenya', it: 'Kenya' } },
+  { value: '🇲🇲', labels: { pl: 'Mjanma', en: 'Myanmar', it: 'Myanmar' } },
+  { value: '🇨🇴', labels: { pl: 'Kolumbia', en: 'Colombia', it: 'Colombia' } },
+  { value: '🇰🇷', labels: { pl: 'Korea Południowa', en: 'South Korea', it: 'Corea del Sud' } },
+  { value: '🇸🇩', labels: { pl: 'Sudan', en: 'Sudan', it: 'Sudan' } },
+  { value: '🇺🇬', labels: { pl: 'Uganda', en: 'Uganda', it: 'Uganda' } },
 ];
 
 const carBrandItems = [

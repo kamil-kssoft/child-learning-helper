@@ -47,8 +47,9 @@ export function useAudio() {
     return audioContextRef.current;
   }, []);
 
-  const speak = useCallback(async (text) => {
+  const speak = useCallback(async (text, options) => {
     const result = await speakText(text, {
+      ...options,
       enabled: getSoundEnabled(),
       rate: getSpeechRate(),
       lang: speechLang,

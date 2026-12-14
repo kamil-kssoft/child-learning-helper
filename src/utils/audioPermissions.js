@@ -27,7 +27,10 @@ function messageForIssue(issue, locale = DEFAULT_LOCALE) {
 function issueFromSpeechError(errorCode) {
   if (!errorCode) return null;
   if (errorCode === 'not-allowed') return ISSUE_BLOCKED;
-  if (errorCode === 'synthesis-unavailable' || errorCode === 'audio-hardware') {
+  if ([
+    'synthesis-unavailable', 'synthesis-failed', 'audio-hardware', 'audio-busy',
+    'language-unavailable', 'voice-unavailable', 'network',
+  ].includes(errorCode)) {
     return ISSUE_NO_AUDIO;
   }
   // canceled / interrupted are normal (user skip) — not permission problems

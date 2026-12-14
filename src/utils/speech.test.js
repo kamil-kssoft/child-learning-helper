@@ -108,6 +108,19 @@ describe('speakText', () => {
     await expect(promise).resolves.toEqual({ ok: true, issue: null });
   });
 
+  test('required speech does not succeed if an utterance only stays pending', async () => {
+    window.speechSynthesis = createSpeechSynthesisMock({
+      hang: true,
+      voices: [{ lang: 'pl-PL' }],
+    });
+    window.speechSynthesis.pending = true;
+
+    const promise = speakText('kot', { timeoutMs: 1000, requireCompletion: true });
+    await Promise.resolve();
+    jest.advanceTimersByTime(1000);
+    await expect(promise).resolves.toEqual({ ok: false, issue: ISSUE_BLOCKED });
+  });
+
   test('returns immediately when sound is disabled', async () => {
     window.speechSynthesis = createSpeechSynthesisMock({ hang: true });
     await expect(speakText('pies', { enabled: false })).resolves.toEqual({

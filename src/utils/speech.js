@@ -134,7 +134,7 @@ async function unlockAudioPlayback() {
  */
 function speakText(
   text,
-  { enabled = true, rate = 0.85, timeoutMs = SPEAK_TIMEOUT_MS, lang = 'pl-PL' } = {}
+  { enabled = true, rate = 0.85, timeoutMs = SPEAK_TIMEOUT_MS, lang = 'pl-PL', requireCompletion = false } = {}
 ) {
   if (!text) {
     return Promise.resolve(okResult());
@@ -169,7 +169,7 @@ function speakText(
 
     const timeoutId = setTimeout(() => {
       // Hang with no start often means autoplay/sound blocked.
-      finish(sawStart ? null : ISSUE_BLOCKED);
+      finish(sawStart && !requireCompletion ? null : ISSUE_BLOCKED);
     }, timeoutMs);
 
     const startWatchId = setTimeout(() => {
@@ -200,7 +200,7 @@ function speakText(
         utterance.onerror = (event) => {
           const issue = issueFromSpeechError(event?.error);
           // canceled/interrupted while skipping should not look like a permission error
-          finish(issue);
+          finish(issue || (requireCompletion ? ISSUE_BLOCKED : null));
         };
 
         // Yield after cancel() — older Chrome often drops the next speak() otherwise.

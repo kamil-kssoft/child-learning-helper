@@ -130,6 +130,19 @@ describe('speakText', () => {
     expect(window.speechSynthesis.speak).not.toHaveBeenCalled();
   });
 
+  test.each([
+    ['disabled sound', 'pies', { enabled: false }],
+    ['empty text', '', {}],
+    ['whitespace-only text', ' ', {}],
+  ])('required speech fails without playback for %s', async (_, text, options) => {
+    window.speechSynthesis = createSpeechSynthesisMock({ voices: [{ lang: 'pl-PL' }] });
+    const result = speakText(text, { ...options, requireCompletion: true });
+    await Promise.resolve();
+    jest.advanceTimersByTime(0);
+    await expect(result).resolves.toMatchObject({ ok: false });
+    expect(window.speechSynthesis.speak).not.toHaveBeenCalled();
+  });
+
   test('reports blocked when speech errors with not-allowed', async () => {
     window.speechSynthesis = createSpeechSynthesisMock({
       error: 'not-allowed',

@@ -40,6 +40,26 @@ test('odd-one-out has one picture from outside the shared category', () => {
   });
 });
 
+test('odd-one-out rejects a banana as a second answer among red pictures', () => {
+  let draw = 0;
+  // In the unfiltered generator these swaps put 🚒 first, choose fruits,
+  // and move 🍒 next to 🍎 and 🍌 at the front of the fruit group.
+  const random = jest.spyOn(Math, 'random').mockImplementation(() => {
+    const index = draw++;
+    return index === 0 || index === 32 ? 0 : index === 33 ? 0.3 : 0.999;
+  });
+  try {
+    const rounds = buildGameRounds('odd-one-out');
+    expect(rounds).toHaveLength(10);
+    const fireTruck = rounds.find(({ target }) => target.value === '🚒');
+    const red = ['🍎', '🍒', '🍓', '🚒'];
+    const nonRed = fireTruck.options.filter(({ value }) => !red.includes(value));
+    expect(nonRed).not.toHaveLength(1);
+  } finally {
+    random.mockRestore();
+  }
+});
+
 test('pattern shows two full repeats and only one valid continuation', () => {
   buildGameRounds('pattern').forEach(({ sequence, options, correctIndex }) => {
     const [a, b] = sequence;

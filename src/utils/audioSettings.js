@@ -1,5 +1,6 @@
 const DEFAULT_SPEECH_RATE = 0.85;
 const AUDIO_UNLOCKED_KEY = 'audioUnlocked';
+const SOUND_ENABLED_KEY = 'soundEnabled';
 
 function isAudioUnlocked() {
   try {
@@ -23,14 +24,24 @@ function setAudioUnlocked(unlocked) {
 
 function getSoundEnabled() {
   try {
-    return JSON.parse(localStorage.getItem('soundEnabled') ?? 'true');
+    return JSON.parse(localStorage.getItem(SOUND_ENABLED_KEY) ?? 'true');
   } catch {
     return true;
   }
 }
 
 function setSoundEnabled(enabled) {
-  localStorage.setItem('soundEnabled', JSON.stringify(enabled));
+  localStorage.setItem(SOUND_ENABLED_KEY, JSON.stringify(enabled));
+}
+
+function subscribeToSoundEnabled(onChange) {
+  function onStorage(event) {
+    if ((event.key === SOUND_ENABLED_KEY || event.key === null) && event.storageArea === window.localStorage) {
+      onChange();
+    }
+  }
+  window.addEventListener('storage', onStorage);
+  return () => window.removeEventListener('storage', onStorage);
 }
 
 function getSpeechRate() {
@@ -51,6 +62,7 @@ export {
   DEFAULT_SPEECH_RATE,
   getSoundEnabled,
   setSoundEnabled,
+  subscribeToSoundEnabled,
   getSpeechRate,
   setSpeechRate,
   isAudioUnlocked,

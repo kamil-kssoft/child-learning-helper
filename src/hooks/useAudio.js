@@ -1,14 +1,17 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import {
   getSoundEnabled,
   getSpeechRate,
   isAudioUnlocked,
   setAudioUnlocked,
+  subscribeToSoundEnabled,
 } from '../utils/audioSettings';
 import { ISSUE_BLOCKED, ISSUE_NO_AUDIO } from '../utils/audioPermissions';
 import { speakText, unlockAudioPlayback } from '../utils/speech';
 import { useLocale } from '../i18n/LocaleContext';
 import { getSpeechLang } from '../i18n/locales';
+
+const getSoundEnabledSnapshot = () => Boolean(getSoundEnabled());
 
 function playTone(audioContext, frequency, startTime, duration, type = 'sine', volume = 0.3) {
   const oscillator = audioContext.createOscillator();
@@ -32,6 +35,7 @@ export function useAudio() {
   const audioContextRef = useRef(null);
   const [permissionIssue, setPermissionIssue] = useState(null);
   const [audioUnlocked, setAudioUnlockedState] = useState(() => isAudioUnlocked());
+  const soundEnabled = useSyncExternalStore(subscribeToSoundEnabled, getSoundEnabledSnapshot);
 
   const clearPermissionIssue = useCallback(() => {
     setPermissionIssue(null);
@@ -118,6 +122,6 @@ export function useAudio() {
     audioUnlocked,
     permissionIssue,
     clearPermissionIssue,
-    soundEnabled: getSoundEnabled(),
+    soundEnabled,
   };
 }

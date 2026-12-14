@@ -99,6 +99,60 @@ test('picture-to-word lets a child hear a choice before confirming it', async ()
   expect(container.textContent).toContain('Brawo!');
 });
 
+function useRealGameAudio() {
+  useAudio.mockImplementation(jest.requireActual('../hooks/useAudio').useAudio);
+  localStorage.setItem('soundEnabled', 'true');
+  window.SpeechSynthesisUtterance = function Utterance() {};
+  window.speechSynthesis = {
+    cancel: jest.fn(),
+    getVoices: () => [{ lang: 'pl-PL' }],
+    speak: jest.fn((utterance) => {
+      utterance.onstart();
+      utterance.onend();
+    }),
+  };
+}
+
+test.each(['picture-to-word', 'word-to-picture'])('%s does not unlock before a sound-off event arrives', async (mode) => {
+  useRealGameAudio();
+  openGame(mode);
+  const listen = button('Posłuchaj');
+  const choices = () => [...container.querySelectorAll('.games-choices button')];
+  expect(choices().length).toBeGreaterThan(0);
+  expect(choices().every(({ disabled }) => disabled)).toBe(true);
+
+  localStorage.setItem('soundEnabled', 'false');
+  await act(async () => listen.click());
+
+  expect(window.speechSynthesis.speak).not.toHaveBeenCalled();
+  expect(choices().every(({ disabled }) => disabled)).toBe(true);
+});
+
+test.each(['picture-to-word', 'word-to-picture'])('%s blocks an open round when another tab disables sound', async (mode) => {
+  useRealGameAudio();
+  openGame(mode);
+  jest.useFakeTimers('legacy');
+  try {
+    await act(async () => {
+      button('Posłuchaj').click();
+      await Promise.resolve();
+      jest.advanceTimersByTime(0);
+    });
+  } finally {
+    jest.useRealTimers();
+  }
+  expect(container.querySelector('.games-choices button:not(:disabled)')).not.toBeNull();
+
+  act(() => {
+    localStorage.setItem('soundEnabled', 'false');
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'soundEnabled', oldValue: 'true', newValue: 'false', storageArea: localStorage,
+    }));
+  });
+  expect(container.textContent).toContain('Ta zabawa potrzebuje dźwięku');
+  expect(container.querySelector('.games-choices')).toBeNull();
+});
+
 test('Memory allows a missed pair to be turned back over and a finished board to be replayed', () => {
   openGame('memory');
   const cards = [...container.querySelectorAll('.games-memory button')];

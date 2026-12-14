@@ -25,6 +25,54 @@ const groups = Object.fromEntries(Object.entries({
 const allPictures = Object.values(groups).flat();
 const ROUND_COUNT = 10;
 
+// Prominent colours in common emoji designs and familiar secondary groupings.
+// Each trait can single out a picture either by being present or by being absent.
+const oddOneOutTraits = [
+  '🍎 🍓 🍉 🍒 🚗 🚂 🚒 🎸 🥁 🪗', // red
+  '🍌 🍐 🚌 🎺 🎷', // yellow or gold
+  '🍐 🍉', // green
+  '👕 👖 🧥 👗 🧢 🚢 ✈️ 🚁 🚲', // blue
+  '🍇 👗', // purple
+  '🍊 🧥 🎻', // orange
+  '🎸 🎻 🥁 🪈', // brown
+  '👟 ✈️ 🚢 🎹 🪗', // white
+  '👕 🧥 👗', // worn on the upper body
+  '🧦 👟', // worn on the feet
+  '✈️ 🚁', // flies
+  '🚗 🚌 🚂 🚲 🚒', // rolls on wheels
+  '🎸 🎻', // strings
+  '🪈 🎺 🎷 🪗', // reed or wind
+].map((trait) => new Set(trait.split(' ')));
+
+function isUnambiguous(target, others) {
+  return oddOneOutTraits.every((trait) => {
+    const matches = others.filter(({ value }) => trait.has(value)).length;
+    const total = matches + Number(trait.has(target.value));
+    if (total === 1) return matches === 0;
+    if (total === 3) return matches === 3;
+    return true;
+  });
+}
+
+function buildOddOneOutOptions() {
+  // Keep the visual format consistent (emoji only) and enumerate triples
+  // before sampling so unlucky random draws cannot leave a round incomplete.
+  const emojiGroups = Object.entries(groups).filter(([category]) => category !== 'animals');
+  const triples = emojiGroups.flatMap(([, items]) => items.flatMap((first, i) => {
+    const remaining = items.slice(i + 1);
+    return remaining.flatMap((second, j) =>
+      remaining.slice(j + 1).map((third) => [first, second, third]));
+  }));
+
+  return new Map(emojiGroups.flatMap(([, items]) => items).flatMap((target) => {
+    const choices = triples.filter((others) =>
+      others[0].category !== target.category && isUnambiguous(target, others));
+    return choices.length ? [[target, choices]] : [];
+  }));
+}
+
+const oddOneOutOptions = buildOddOneOutOptions();
+
 export function buildMemoryDeck() {
   const pictures = shuffleArray(allPictures).slice(0, 6);
   return shuffleArray([...pictures, ...pictures]);
@@ -36,7 +84,7 @@ function chooseOptions(target, others) {
 }
 
 export function buildGameRounds(mode) {
-  const pool = mode === 'odd-one-out' ? allPictures.filter(({ category }) => category !== 'animals') : allPictures;
+  const pool = mode === 'odd-one-out' ? [...oddOneOutOptions.keys()] : allPictures;
   return shuffleArray(pool).slice(0, ROUND_COUNT).map((target) => {
     if (mode === 'size') {
       return {
@@ -46,11 +94,8 @@ export function buildGameRounds(mode) {
     }
 
     if (mode === 'odd-one-out') {
-      // Keep all four pictures in the same visual format: a photo among emoji
-      // (or vice versa) would give a clue unrelated to the category.
-      const candidates = Object.keys(groups).filter((key) => key !== 'animals' && key !== target.category);
-      const [category] = shuffleArray(candidates);
-      return chooseOptions(target, shuffleArray(groups[category]).slice(0, 3));
+      const choices = oddOneOutOptions.get(target);
+      return chooseOptions(target, choices[Math.floor(Math.random() * choices.length)]);
     }
 
     const others = shuffleArray(groups[target.category].filter((item) => item !== target)).slice(0, 3);

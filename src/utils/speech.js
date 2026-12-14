@@ -136,12 +136,8 @@ function speakText(
   text,
   { enabled = true, rate = 0.85, timeoutMs = SPEAK_TIMEOUT_MS, lang = 'pl-PL', requireCompletion = false } = {}
 ) {
-  if (!text) {
-    return Promise.resolve(okResult());
-  }
-
-  if (!enabled) {
-    return Promise.resolve(okResult());
+  if (!enabled || !text || (requireCompletion && !text.trim())) {
+    return Promise.resolve(requireCompletion ? issueResult(ISSUE_BLOCKED) : okResult());
   }
 
   const speechSynthesis = getSpeechSynthesis();

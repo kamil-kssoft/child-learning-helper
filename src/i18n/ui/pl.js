@@ -21,6 +21,7 @@ const pl = {
   'menu.item.numbers': 'Cyfry 0–40',
   'menu.item.uppercase': 'Wielkie litery A–Z',
   'menu.item.lowercase': 'Małe litery a–z',
+  'menu.item.firstReading': 'Polski alfabet i pierwsze czytanie',
   'menu.item.colors': 'Kolory',
   'menu.item.animals': 'Zwierzęta',
   'menu.item.fruits': 'Owoce',
@@ -73,6 +74,16 @@ const pl = {
 
   'progress.session': '{current} / {total}',
   'progress.category': '{completed} z {total} ukończonych',
+
+  'reading.listen': 'Posłuchaj',
+  'reading.try': 'Zagraj',
+  'reading.initial': 'Wybierz pierwszą literę.',
+  'reading.case': 'Wskaż małą literę.',
+  'reading.syllable': 'Wybierz sylabę.',
+  'reading.word': 'Wybierz wyraz.',
+  'reading.next': 'Dalej',
+  'reading.done': 'Brawo! Wszystkie zadania ukończone.',
+  'reading.repeat': 'Zagraj jeszcze raz',
 
   'sound.title': '🔊 Ustawienia dźwięku',
   'sound.enabled': 'Dźwięk włączony',

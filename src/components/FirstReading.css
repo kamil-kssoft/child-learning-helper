@@ -1,0 +1,54 @@
+.first-reading {
+  max-width: 46rem;
+  margin: auto;
+  padding: 5rem 1rem 2rem;
+  text-align: center;
+}
+
+.first-reading button {
+  min-height: 48px;
+  padding: .5rem 1rem;
+  border: 2px solid #6d79ad;
+  border-radius: 1rem;
+  color: #242f53;
+  background: #fff;
+  cursor: pointer;
+  font-size: 1.1rem;
+}
+
+.reading-card {
+  display: grid;
+  justify-items: center;
+  gap: .25rem;
+  margin: .75rem 0;
+  font-size: 1.25rem;
+}
+
+.reading-card strong,
+.reading-picture {
+  font-size: clamp(2.5rem, 11vw, 4.5rem);
+  line-height: 1.15;
+}
+
+.reading-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .75rem;
+  margin: 1rem 0;
+}
+
+.reading-card + .reading-choices button {
+  min-width: 4.5rem;
+  font-size: clamp(1.75rem, 7vw, 2.75rem);
+}
+
+.first-reading button.reading-correct {
+  background: #d3f5d6;
+  border-color: #3a7a48;
+}
+
+.first-reading button.reading-retry {
+  background: #fff2cc;
+  border-color: #a26d26;
+}

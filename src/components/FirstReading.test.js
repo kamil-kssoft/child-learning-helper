@@ -131,6 +131,38 @@ it.each([
   expect(container.querySelector('.reading-card').textContent).toBe('');
 });
 
+it.each([
+  ['syllable:ma', 'ma', 'la'],
+  ['word:mama', 'ma–ma', 'mapa'],
+])('shows the text cue for %s when a quick wrong answer interrupts delayed audio', async (id, cue, wrongAnswer) => {
+  setAudioUnlocked(true);
+  speakText.mockResolvedValue({ ok: true, issue: null });
+  for (const round of readingRounds.slice(0, readingRounds.findIndex((round) => round.id === id))) {
+    markItemComplete(FIRST_READING_PROGRESS, round.id);
+  }
+  await act(async () => mount());
+
+  let failCue;
+  speakText.mockImplementationOnce(() => new Promise((resolve) => {
+    failCue = () => resolve({ ok: false, issue: ISSUE_BLOCKED });
+  }));
+  tap('▶️ Zagraj');
+  const textCue = () => container.querySelector('.reading-card').textContent;
+  expect(textCue()).toBe('');
+
+  await act(async () => tap(wrongAnswer));
+  expect(container.querySelector('[role=status]').textContent).toContain('Spróbuj jeszcze raz!');
+  expect(textCue()).toBe(cue);
+
+  await act(async () => failCue());
+  expect(textCue()).toBe(cue);
+
+  await act(async () => tap('🔊 Posłuchaj'));
+  expect(textCue()).toBe('');
+  await act(async () => tap(wrongAnswer));
+  expect(textCue()).toBe('');
+});
+
 it('does not speak a queued cue after returning to the menu before voices load', async () => {
   jest.useFakeTimers('legacy');
   setAudioUnlocked(true);

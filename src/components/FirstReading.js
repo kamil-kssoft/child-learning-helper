@@ -44,18 +44,28 @@ function ReadingCourse() {
   const showTextCue = !hasAudio || cueFailed;
 
   const speakReading = useCallback(async (text, isCue = false) => {
-    speechRequest.current?.abort();
-    const request = new AbortController();
-    speechRequest.current = request;
-    const result = await speak(text, { signal: request.signal });
-    if (isCue && !request.signal.aborted && result) {
+    const previous = speechRequest.current;
+    if (!isCue && previous?.isCue) {
+      // Feedback replaces the pending audio cue, so keep the prompt available as text.
+      setCueFailed(true);
+    }
+    previous?.controller.abort();
+    const controller = new AbortController();
+    speechRequest.current = { controller, isCue };
+    const result = await speak(text, { signal: controller.signal });
+    if (controller.signal.aborted) return;
+    speechRequest.current = null;
+    if (isCue && result) {
       setCueFailed(!result.ok);
     }
   }, [speak]);
 
   useEffect(() => {
     if (hasAudio) speakReading(prompt, true);
-    return () => speechRequest.current?.abort();
+    return () => {
+      speechRequest.current?.controller.abort();
+      speechRequest.current = null;
+    };
   }, [hasAudio, prompt, speakReading]);
 
   useEffect(() => () => window.speechSynthesis?.cancel(), []);

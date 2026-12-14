@@ -32,6 +32,7 @@ import { useLocale, useT } from '../i18n/LocaleContext';
 import { LOCALE_META } from '../i18n/locales';
 import './Menu.css';
 import './ProgressBar.css';
+import { dailyScenes, weekScenes } from '../config/dailyScenes';
 
 function Menu() {
   const t = useT();
@@ -96,6 +97,8 @@ function Menu() {
       {
         titleKey: 'menu.section.dailyLife',
         items: [
+          { labelKey: 'menu.item.dailyScenes', icon: '🧩', path: '/daily-scenes?a=1', progressKey: 'daily-scenes', totalItems: dailyScenes.length },
+          { labelKey: 'menu.item.dailyWeek', icon: '📅', path: '/daily-scenes?set=week', progressKey: 'daily-week', totalItems: weekScenes.length },
           { labelKey: 'menu.item.bodyParts', icon: '👀', path: '/body-parts?a=1', progressKey: 'body-parts', totalItems: bodyPartItems.length },
           { labelKey: 'menu.item.clothes', icon: '👕', path: '/clothes?a=1', progressKey: 'clothes', totalItems: clothesItems.length },
           { labelKey: 'menu.item.home', icon: '🏠', path: '/home?a=1', progressKey: 'home', totalItems: homeItems.length },

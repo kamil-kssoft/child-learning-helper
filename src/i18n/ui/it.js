@@ -1,4 +1,6 @@
 const it = {
+  'menu.item.dailyScenes': 'Scene quotidiane',
+  'menu.item.dailyWeek': 'Giorni della settimana — attività extra',
   'menu.title': '🌈 Gioco di apprendimento',
   'menu.randomize': 'Mescola ordine',
   'menu.learn': 'Impara',

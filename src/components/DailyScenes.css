@@ -1,0 +1,8 @@
+.daily-scenes { max-width: 760px; margin: auto; padding: 1.5rem; text-align: center; }
+.daily-scenes button { cursor: pointer; border: 2px solid #6d79ad; border-radius: 1rem; background: #fff; padding: .8rem 1.2rem; font-size: 1.1rem; }
+.daily-picture { font-size: 4rem; }
+.daily-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; margin: 1.5rem 0; }
+.daily-option { display: flex; flex-direction: column; gap: .4rem; width: 170px; }
+.daily-choice { display: flex; flex-direction: column; align-items: center; flex: 1; }
+.daily-choice span { font-size: 3rem; }
+.daily-choice small { font-size: 1rem; }

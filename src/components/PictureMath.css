@@ -1,0 +1,167 @@
+.picture-math {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 2rem;
+  text-align: center;
+  color: #233357;
+}
+
+.picture-math .back-button {
+  position: static;
+  display: inline-block;
+}
+
+.picture-math h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.picture-math button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid #6d79ad;
+  border-radius: 0.8rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.picture-math button[aria-pressed="true"] {
+  color: #fff;
+  background: #385193;
+}
+
+.picture-math button:disabled {
+  cursor: default;
+}
+
+.picture-math button:not(:disabled):active {
+  background: #e4ecff;
+  color: #233357;
+}
+
+.math-controls,
+.math-choices {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.math-choices {
+  margin-top: 0.75rem;
+}
+
+.math-choices button {
+  flex: 1;
+  min-width: 0;
+  background: #f0f4ff;
+}
+
+.math-choices strong,
+.math-operation strong {
+  font-size: 1.8rem;
+}
+
+.math-dots {
+  display: grid;
+  grid-template-columns: repeat(5, 0.5rem);
+  grid-template-rows: repeat(2, 0.5rem);
+  gap: 0.2rem;
+  width: max-content;
+  padding: 0.25rem;
+  margin: 0.25rem auto 0;
+  border: 1px solid #6d79ad;
+  border-radius: 0.3rem;
+}
+
+.math-dots span {
+  background: #385193;
+  border-radius: 50%;
+}
+
+.math-basket {
+  display: block;
+  margin: 0.75rem auto;
+  padding: 0.4rem;
+  border-radius: 0.75rem;
+  background: #fff2d6;
+  font-size: 1.65rem;
+}
+
+.math-compare .math-basket {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.math-compare button:last-child {
+  flex: 0 0 3rem;
+}
+
+.math-apples {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.15rem;
+  min-height: 1.45em;
+  max-width: 15rem;
+  margin: 0 auto;
+}
+
+.math-operation {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem auto;
+  font-size: 1.65rem;
+}
+
+.math-operation .math-apples {
+  margin: 0;
+}
+
+.math-trays {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.25rem;
+  margin: 0.75rem 0;
+}
+
+.math-arrow {
+  align-self: center;
+}
+
+.math-tray {
+  min-height: 6rem;
+  padding: 0.4rem;
+  border: 2px solid #6d79ad;
+  border-radius: 0.75rem;
+  background: #f0f4ff;
+  font-size: 1.65rem;
+}
+
+.math-tray-basket {
+  background: #fff2d6;
+}
+
+.picture-math button.math-apple {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.picture-math .math-apple:not(:disabled) {
+  border-color: #6d79ad;
+  background: #fff;
+}
+
+.picture-math .math-check {
+  background: #27623e;
+  border-color: #27623e;
+  color: #fff;
+}

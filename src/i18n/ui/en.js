@@ -1,4 +1,6 @@
 const en = {
+  'menu.item.dailyScenes': 'Everyday scenes',
+  'menu.item.dailyWeek': 'Days of the week — extra set',
   'menu.title': '🌈 Learning Play',
   'menu.randomize': 'Shuffle order',
   'menu.learn': 'Learn',

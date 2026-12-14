@@ -1,4 +1,6 @@
 const pl = {
+  'menu.item.dailyScenes': 'Codzienne scenki',
+  'menu.item.dailyWeek': 'Dni tygodnia — dodatkowy zestaw',
   'menu.title': '🌈 Zabawa w naukę',
   'menu.randomize': 'Losuj kolejność',
   'menu.learn': 'Ucz się',

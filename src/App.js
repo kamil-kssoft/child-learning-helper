@@ -21,6 +21,7 @@ import Emotions from './components/Emotions';
 import Counting from './components/Counting';
 import Flags from './components/Flags';
 import BasicWords from './components/BasicWords';
+import DailyScenes from './components/DailyScenes';
 import SoundSettings from './components/SoundSettings';
 import PwaUpdateBanner from './components/PwaUpdateBanner';
 import './App.css';
@@ -53,6 +54,7 @@ function App() {
           <Route path="/counting" element={<Counting />} />
           <Route path="/flags" element={<Flags />} />
           <Route path="/basic-words" element={<BasicWords />} />
+          <Route path="/daily-scenes" element={<DailyScenes />} />
           <Route path="*" element={<Navigate to="/menu" />} />
         </Routes>
       </Router>

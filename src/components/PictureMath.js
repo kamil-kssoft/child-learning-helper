@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { createMathRound, MATH_LEVELS } from '../config/pictureMath';
 import { useAudio } from '../hooks/useAudio';
 import { useT } from '../i18n/LocaleContext';
@@ -6,24 +6,45 @@ import BackButton from './BackButton';
 import SoundPermissionMessage from './SoundPermissionMessage';
 import './PictureMath.css';
 
-function Apples({ count, onMove, moveLabel, disabled }) {
+function Apples({ count, onMove, moveLabel, disabled, appleLabel }) {
   return (
     <span className="math-apples">
       {Array.from({ length: count }, (_, i) => onMove ? (
         <button type="button" className="math-apple" key={i} onClick={onMove} disabled={disabled} aria-label={moveLabel}>
           <span aria-hidden="true">🍎</span>
         </button>
-      ) : <span aria-hidden="true" key={i}>🍎</span>)}
+      ) : (
+        <span key={i} role={appleLabel ? 'img' : undefined} aria-label={appleLabel} aria-hidden={!appleLabel}>
+          🍎
+        </span>
+      ))}
     </span>
   );
 }
 
-function Basket({ count }) {
+function Basket({ count, decorative = false }) {
+  const t = useT();
   return (
-    <span className="math-basket" aria-hidden="true">
-      <span>🧺</span>
-      <Apples count={count} />
+    <span
+      className="math-basket"
+      aria-hidden={decorative}
+      role={decorative ? undefined : count === 0 ? 'img' : 'group'}
+      aria-label={decorative ? undefined : t(count === 0 ? 'math.emptyBasket' : 'math.basket')}
+    >
+      <span aria-hidden="true">🧺</span>
+      <Apples count={count} appleLabel={decorative ? undefined : t('math.apple')} />
     </span>
+  );
+}
+
+function BasketChoice({ count, label, disabled, onClick }) {
+  const t = useT();
+  const descriptionId = useId();
+  return (
+    <button type="button" disabled={disabled} aria-label={label} aria-describedby={descriptionId} onClick={onClick}>
+      <Basket count={count} decorative />
+      <span id={descriptionId} hidden>{t('math.appleCount', { count })}</span>
+    </button>
   );
 }
 
@@ -111,12 +132,8 @@ function PictureMath() {
 
       {round.kind === 'compare' && (
         <div className="math-choices math-compare">
-          <button type="button" disabled={solved} aria-label={t('math.left')} onClick={() => check('left')}>
-            <Basket count={round.left} />
-          </button>
-          <button type="button" disabled={solved} aria-label={t('math.right')} onClick={() => check('right')}>
-            <Basket count={round.right} />
-          </button>
+          <BasketChoice count={round.left} label={t('math.left')} disabled={solved} onClick={() => check('left')} />
+          <BasketChoice count={round.right} label={t('math.right')} disabled={solved} onClick={() => check('right')} />
           <button type="button" disabled={solved} aria-label={t('math.equal')} onClick={() => check('equal')}>
             <strong aria-hidden="true">=</strong>
           </button>

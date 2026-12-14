@@ -110,6 +110,31 @@ test('the Maths tile leads to touch rounds, supports retry, and keeps progress o
   expect(status()).toContain('Rozwiązane zadania: 0');
 });
 
+test('screen readers can count individual apples and get the contents of both comparison choices', async () => {
+  random.mockReturnValue(0.3);
+  window.history.replaceState(null, '', '/math');
+  await act(async () => root.render(<App />));
+
+  const basket = container.querySelector('[role="group"][aria-label="Koszyk"]');
+  expect(basket).not.toBeNull();
+  const apples = basket.querySelectorAll('[role="img"][aria-label="Jabłko"]');
+  expect(apples).toHaveLength(2);
+  apples.forEach((apple) => {
+    expect(apple.closest('[aria-hidden="true"], [hidden]')).toBeNull();
+  });
+
+  await click(button('2'));
+  random.mockReturnValue(0);
+  await next();
+
+  for (const [name, count] of [['Lewy koszyk', 2], ['Prawy koszyk', 1]]) {
+    const choice = button(name);
+    expect(choice.closest('[aria-hidden="true"], [hidden]')).toBeNull();
+    const description = document.getElementById(choice.getAttribute('aria-describedby'));
+    expect(description?.textContent).toBe(`Liczba jabłek: ${count}`);
+  }
+});
+
 test('the manual level includes zero and speech uses the saved sound settings', async () => {
   localStorage.setItem('soundEnabled', 'false');
   localStorage.setItem('speechRate', '1.2');
@@ -118,6 +143,9 @@ test('the manual level includes zero and speech uses the saved sound settings', 
   expect(container.querySelector('[aria-label="0"]')).toBeNull();
   await click(button('0–10'));
   expect(button('0–10').getAttribute('aria-pressed')).toBe('true');
+  const emptyBasket = container.querySelector('[role="img"][aria-label="Pusty koszyk"]');
+  expect(emptyBasket).not.toBeNull();
+  expect(emptyBasket.closest('[aria-hidden="true"], [hidden]')).toBeNull();
   await click(button('Posłuchaj polecenia'));
   expect(speakText).toHaveBeenLastCalledWith(expect.any(String), { enabled: false, rate: 1.2, lang: 'pl-PL' });
   await click(button('0'));

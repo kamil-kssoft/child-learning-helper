@@ -1,5 +1,6 @@
 import {
   ISSUE_BLOCKED,
+  ISSUE_NO_AUDIO,
   ISSUE_UNSUPPORTED,
   issueFromSpeechError,
   messageForIssue,
@@ -25,6 +26,11 @@ describe('audioPermissions', () => {
     expect(issueFromSpeechError('canceled')).toBeNull();
     expect(issueFromSpeechError('interrupted')).toBeNull();
   });
+
+  test.each(['audio-busy', 'language-unavailable', 'voice-unavailable', 'synthesis-failed', 'network'])(
+    'reports %s as unavailable speech',
+    (error) => expect(issueFromSpeechError(error)).toBe(ISSUE_NO_AUDIO)
+  );
 
   test('messageForIssue returns Polish guidance for blocked sound', () => {
     const message = messageForIssue(ISSUE_BLOCKED);

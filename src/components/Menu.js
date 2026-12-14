@@ -216,6 +216,11 @@ function Menu() {
         </Link>
       </div>
 
+      <Link to="/games" className="menu-item">
+        <span className="menu-icon" aria-hidden="true">🎲</span>
+        {t('games.title')}
+      </Link>
+
       {menuSections.map((section) => (
         <div key={section.titleKey} className="menu-section">
           <h2 className="menu-section-title">{t(section.titleKey)}</h2>

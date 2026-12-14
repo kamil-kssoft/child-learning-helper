@@ -79,6 +79,7 @@ function Menu() {
         items: [
           { labelKey: 'menu.item.shapes', icon: '🔷', path: '/shapes?a=1', progressKey: 'shapes', totalItems: shapeItems.length },
           { labelKey: 'menu.item.counting', icon: '🔢', path: '/counting?a=1', progressKey: 'counting', totalItems: countingItems.length },
+          { labelKey: 'menu.item.math', icon: '🍎', path: '/math', sessionOnly: true },
         ],
       },
       {
@@ -212,6 +213,14 @@ function Menu() {
         <div key={section.titleKey} className="menu-section">
           <h2 className="menu-section-title">{t(section.titleKey)}</h2>
           {section.items.map((item) => {
+            if (item.sessionOnly) {
+              return (
+                <Link key={item.labelKey} to={item.path} className="menu-item">
+                  <span className="menu-icon" aria-hidden="true">{item.icon}</span>
+                  <span className="menu-item-label">{t(item.labelKey)}</span>
+                </Link>
+              );
+            }
             const completed = item.isBasicWords
               ? getDirectionCompletedCount(item.dir, getCompletedCount)
               : getCompletedCount(item.progressKey);

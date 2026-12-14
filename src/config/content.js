@@ -76,8 +76,10 @@ const letterLabels = {
   pl: {
     A: 'a', B: 'be', C: 'ce', D: 'de', E: 'e', F: 'ef', G: 'gie', H: 'ha',
     I: 'i', J: 'jot', K: 'ka', L: 'el', M: 'em', N: 'en', O: 'o', P: 'pe',
-    Q: 'ku', R: 'er', S: 'es', T: 'te', U: 'u', V: 've', W: 'wu', X: 'eks',
+    Q: 'ku', R: 'er', S: 'es', T: 'te', U: 'u', V: 'fał', W: 'wu', X: 'iks',
     Y: 'y', Z: 'zet',
+    Ą: 'ą', Ć: 'cie', Ę: 'ę', Ł: 'eł', Ń: 'eń', Ó: 'o z kreską', Ś: 'eś',
+    Ź: 'ziet', Ż: 'żet',
   },
   en: {
     A: 'ay', B: 'bee', C: 'see', D: 'dee', E: 'ee', F: 'eff', G: 'jee', H: 'aitch',

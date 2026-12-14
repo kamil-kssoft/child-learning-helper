@@ -33,6 +33,7 @@ import { LOCALE_META } from '../i18n/locales';
 import './Menu.css';
 import './ProgressBar.css';
 import { dailyScenes, weekScenes } from '../config/dailyScenes';
+import { FIRST_READING_PATH, FIRST_READING_PROGRESS, readingRounds } from '../config/firstReading';
 
 function Menu() {
   const t = useT();
@@ -60,6 +61,12 @@ function Menu() {
         titleKey: 'menu.section.basics',
         items: [
           { labelKey: 'menu.item.numbers', icon: '🔢', path: '/learn?start=0&stop=40', progressKey: 'learn:0-40', totalItems: 41 },
+          ...(locale === 'pl' ? [
+            {
+              labelKey: 'menu.item.firstReading', icon: '🔤', path: FIRST_READING_PATH,
+              progressKey: FIRST_READING_PROGRESS, totalItems: readingRounds.length, fixedOrder: true,
+            },
+          ] : []),
           { labelKey: 'menu.item.uppercase', icon: '🔤', path: '/learn?start=A&stop=Z', progressKey: 'learn:A-Z', totalItems: 26 },
           { labelKey: 'menu.item.lowercase', icon: '🔡', path: '/learn?start=a&stop=z', progressKey: 'learn:a-z', totalItems: 26 },
           { labelKey: 'menu.item.colors', icon: '🎨', path: '/colors?a=1', progressKey: 'colors', totalItems: colorItems.length },
@@ -224,7 +231,7 @@ function Menu() {
             const completed = item.isBasicWords
               ? getDirectionCompletedCount(item.dir, getCompletedCount)
               : getCompletedCount(item.progressKey);
-            const linkPath = item.isBasicWords
+            const linkPath = item.fixedOrder ? item.path : item.isBasicWords
               ? getBasicWordsPath(item.path)
               : getPath(item.path);
             return (

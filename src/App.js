@@ -23,6 +23,8 @@ import PictureMath from './components/PictureMath';
 import Flags from './components/Flags';
 import BasicWords from './components/BasicWords';
 import DailyScenes from './components/DailyScenes';
+import FirstReading from './components/FirstReading';
+import { FIRST_READING_PATH } from './config/firstReading';
 import SoundSettings from './components/SoundSettings';
 import PwaUpdateBanner from './components/PwaUpdateBanner';
 import './App.css';
@@ -57,6 +59,7 @@ function App() {
           <Route path="/flags" element={<Flags />} />
           <Route path="/basic-words" element={<BasicWords />} />
           <Route path="/daily-scenes" element={<DailyScenes />} />
+          <Route path={FIRST_READING_PATH} element={<FirstReading />} />
           <Route path="*" element={<Navigate to="/menu" />} />
         </Routes>
       </Router>

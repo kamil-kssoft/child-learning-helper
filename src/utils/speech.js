@@ -139,7 +139,14 @@ async function unlockAudioPlayback() {
  */
 function speakText(
   text,
-  { enabled = true, rate = 0.85, timeoutMs = SPEAK_TIMEOUT_MS, lang = 'pl-PL', signal } = {}
+  {
+    enabled = true,
+    rate = 0.85,
+    timeoutMs = SPEAK_TIMEOUT_MS,
+    lang = 'pl-PL',
+    signal,
+    requireCompletion = false,
+  } = {}
 ) {
   if (!text || !enabled || signal?.aborted || (requireCompletion && !text.trim())) {
     return Promise.resolve(requireCompletion ? issueResult(ISSUE_BLOCKED) : okResult());

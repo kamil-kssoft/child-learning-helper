@@ -19,10 +19,13 @@ import Vehicles from './components/Vehicles';
 import CarBrands from './components/CarBrands';
 import Emotions from './components/Emotions';
 import Counting from './components/Counting';
+import PictureMath from './components/PictureMath';
 import Flags from './components/Flags';
 import BasicWords from './components/BasicWords';
 import DailyScenes from './components/DailyScenes';
 import Games from './components/Games';
+import FirstReading from './components/FirstReading';
+import { FIRST_READING_PATH } from './config/firstReading';
 import SoundSettings from './components/SoundSettings';
 import PwaUpdateBanner from './components/PwaUpdateBanner';
 import './App.css';
@@ -53,10 +56,12 @@ function App() {
           <Route path="/emotions" element={<Emotions />} />
           <Route path="/sound" element={<SoundSettings />} />
           <Route path="/counting" element={<Counting />} />
+          <Route path="/math" element={<PictureMath />} />
           <Route path="/flags" element={<Flags />} />
           <Route path="/basic-words" element={<BasicWords />} />
           <Route path="/daily-scenes" element={<DailyScenes />} />
           <Route path="/games/:mode?" element={<Games />} />
+          <Route path={FIRST_READING_PATH} element={<FirstReading />} />
           <Route path="*" element={<Navigate to="/menu" />} />
         </Routes>
       </Router>

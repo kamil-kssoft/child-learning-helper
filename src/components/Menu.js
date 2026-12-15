@@ -33,6 +33,7 @@ import { LOCALE_META } from '../i18n/locales';
 import './Menu.css';
 import './ProgressBar.css';
 import { dailyScenes, weekScenes } from '../config/dailyScenes';
+import { FIRST_READING_PATH, FIRST_READING_PROGRESS, readingRounds } from '../config/firstReading';
 
 function Menu() {
   const t = useT();
@@ -60,6 +61,12 @@ function Menu() {
         titleKey: 'menu.section.basics',
         items: [
           { labelKey: 'menu.item.numbers', icon: '🔢', path: '/learn?start=0&stop=40', progressKey: 'learn:0-40', totalItems: 41 },
+          ...(locale === 'pl' ? [
+            {
+              labelKey: 'menu.item.firstReading', icon: '🔤', path: FIRST_READING_PATH,
+              progressKey: FIRST_READING_PROGRESS, totalItems: readingRounds.length, fixedOrder: true,
+            },
+          ] : []),
           { labelKey: 'menu.item.uppercase', icon: '🔤', path: '/learn?start=A&stop=Z', progressKey: 'learn:A-Z', totalItems: 26 },
           { labelKey: 'menu.item.lowercase', icon: '🔡', path: '/learn?start=a&stop=z', progressKey: 'learn:a-z', totalItems: 26 },
           { labelKey: 'menu.item.colors', icon: '🎨', path: '/colors?a=1', progressKey: 'colors', totalItems: colorItems.length },
@@ -79,6 +86,7 @@ function Menu() {
         items: [
           { labelKey: 'menu.item.shapes', icon: '🔷', path: '/shapes?a=1', progressKey: 'shapes', totalItems: shapeItems.length },
           { labelKey: 'menu.item.counting', icon: '🔢', path: '/counting?a=1', progressKey: 'counting', totalItems: countingItems.length },
+          { labelKey: 'menu.item.math', icon: '🍎', path: '/math', sessionOnly: true },
         ],
       },
       {
@@ -217,10 +225,18 @@ function Menu() {
         <div key={section.titleKey} className="menu-section">
           <h2 className="menu-section-title">{t(section.titleKey)}</h2>
           {section.items.map((item) => {
+            if (item.sessionOnly) {
+              return (
+                <Link key={item.labelKey} to={item.path} className="menu-item">
+                  <span className="menu-icon" aria-hidden="true">{item.icon}</span>
+                  <span className="menu-item-label">{t(item.labelKey)}</span>
+                </Link>
+              );
+            }
             const completed = item.isBasicWords
               ? getDirectionCompletedCount(item.dir, getCompletedCount)
               : getCompletedCount(item.progressKey);
-            const linkPath = item.isBasicWords
+            const linkPath = item.fixedOrder ? item.path : item.isBasicWords
               ? getBasicWordsPath(item.path)
               : getPath(item.path);
             return (

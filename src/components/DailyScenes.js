@@ -29,7 +29,7 @@ function SceneSet({ week }) {
   const scenes = week ? weekScenes : dailyScenes;
   const [index, setIndex] = useState(0);
   const [solved, setSolved] = useState(false);
-  const [feedback, showFeedback] = useFeedback();
+  const [feedback, showFeedback] = useFeedback(index);
   const [unlocking, setUnlocking] = useState(false);
   const { markComplete } = useLearningProgress();
   const audio = useAudio();

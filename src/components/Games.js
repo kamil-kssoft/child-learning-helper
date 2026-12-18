@@ -48,11 +48,12 @@ function Replay({ onReplay }) {
   </>;
 }
 
-function Memory({ audio, onReplay, showFeedback }) {
+function Memory({ audio, onReplay }) {
   const { locale, t } = useLocale();
   const [deck] = useState(buildMemoryDeck);
   const [matched, setMatched] = useState([]);
   const [open, setOpen] = useState([]);
+  const [feedback, showFeedback] = useFeedback();
   const done = matched.length === deck.length;
 
   function flip(index) {
@@ -74,6 +75,7 @@ function Memory({ audio, onReplay, showFeedback }) {
   }
 
   return <>
+    <Feedback type={feedback} />
     <GameInstruction text={t('games.memory.instruction')} audio={audio} />
     <div className="games-hint" aria-hidden="true">🃏 🃏 → 🐾 🐾 ✓</div>
     <div className="games-memory">
@@ -92,7 +94,7 @@ function Memory({ audio, onReplay, showFeedback }) {
   </>;
 }
 
-function QuizGame({ mode, audio, onReplay, showFeedback }) {
+function QuizGame({ mode, audio, onReplay }) {
   const [rounds] = useState(() => buildGameRounds(mode.id));
   const [index, setIndex] = useState(0);
   const t = useT();
@@ -102,17 +104,18 @@ function QuizGame({ mode, audio, onReplay, showFeedback }) {
     <p className="games-counter" aria-label={t('games.task', { current: index + 1, total: rounds.length })}>
       {index + 1} / {rounds.length}
     </p>
-    <QuizRound key={index} round={rounds[index]} mode={mode} audio={audio} showFeedback={showFeedback}
+    <QuizRound key={index} round={rounds[index]} mode={mode} audio={audio}
       onNext={() => setIndex(index + 1)} />
   </>;
 }
 
-function QuizRound({ round, mode, audio, onNext, showFeedback }) {
+function QuizRound({ round, mode, audio, onNext }) {
   const { locale, t } = useLocale();
   const [outcome, setOutcome] = useState('');
   const [chosen, setChosen] = useState(null);
   const [ordered, setOrdered] = useState([]);
   const [promptState, setPromptState] = useState('pending');
+  const [feedback, showFeedback] = useFeedback();
   const speechRequest = useRef(null);
   const { speak } = audio;
   const { id, needsSound } = mode;
@@ -166,6 +169,7 @@ function QuizRound({ round, mode, audio, onNext, showFeedback }) {
   }
 
   return <>
+    <Feedback type={feedback} />
     <GameInstruction text={instruction} audio={audio}
       busy={needsSound && promptState === 'pending'} onListen={needsSound ? () => listen(prompt, true) : undefined} />
     {needsSound && promptState === 'failed' && <SoundPermissionMessage issue={audio.permissionIssue || ISSUE_BLOCKED} />}
@@ -218,7 +222,6 @@ function QuizRound({ round, mode, audio, onNext, showFeedback }) {
 function Game({ mode }) {
   const t = useT();
   const audio = useAudio();
-  const [feedback, showFeedback] = useFeedback();
   const [play, setPlay] = useState(0);
   const onReplay = () => setPlay(play + 1);
   const blocked = mode.needsSound && (!audio.soundEnabled || !speechAvailable());
@@ -226,13 +229,12 @@ function Game({ mode }) {
   return <>
     <Link to="/games" className="games-link">← 🎲 {t('games.title')}</Link>
     <h1><span aria-hidden="true">{mode.icon} </span>{t(`games.${mode.id}.title`)}</h1>
-    <Feedback type={feedback} />
     {blocked ? <>
       <p role="status">🔇 {t('games.needsSound')}</p>
       <Link to="/sound" className="games-link">🔊 {t('menu.soundSettings')}</Link>
     </> : mode.id === 'memory'
-      ? <Memory key={play} audio={audio} onReplay={onReplay} showFeedback={showFeedback} />
-      : <QuizGame key={play} mode={mode} audio={audio} onReplay={onReplay} showFeedback={showFeedback} />}
+      ? <Memory key={play} audio={audio} onReplay={onReplay} />
+      : <QuizGame key={play} mode={mode} audio={audio} onReplay={onReplay} />}
   </>;
 }
 

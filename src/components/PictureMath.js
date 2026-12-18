@@ -61,7 +61,7 @@ function PictureMath() {
   const [index, setIndex] = useState(0);
   const [round, setRound] = useState(() => createMathRound(MATH_LEVELS[0], 0));
   const [basket, setBasket] = useState(0);
-  const [feedback, showFeedback] = useFeedback();
+  const [feedback, showFeedback] = useFeedback(round);
   const [completed, setCompleted] = useState(0);
   const [solved, setSolved] = useState(false);
   const prompt = promptFor(t, round);

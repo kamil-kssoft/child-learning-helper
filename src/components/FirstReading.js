@@ -29,7 +29,7 @@ function ReadingCourse() {
   );
   const [quiz, setQuiz] = useState(false);
   const [selection, setSelection] = useState(null);
-  const [feedback, showFeedback] = useFeedback();
+  const [feedback, showFeedback] = useFeedback(index);
   const [unlocking, setUnlocking] = useState(false);
   const [cueFailed, setCueFailed] = useState(false);
   const speechRequest = useRef(null);

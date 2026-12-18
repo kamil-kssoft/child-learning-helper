@@ -2,20 +2,23 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 const duration = { success: 1200, wrong: 800 };
 
-export function useFeedback() {
-  const [feedback, setFeedback] = useState(null);
+export function useFeedback(roundKey) {
+  const [result, setResult] = useState(null);
   const timeout = useRef(null);
+  const isCurrentRound = result && Object.is(result.roundKey, roundKey);
 
-  useEffect(() => () => clearTimeout(timeout.current), []);
+  if (result && !isCurrentRound) setResult(null);
+
+  useEffect(() => () => clearTimeout(timeout.current), [roundKey]);
 
   const showFeedback = useCallback((type, onDone) => {
     clearTimeout(timeout.current);
-    setFeedback(type);
+    setResult({ roundKey, type });
     timeout.current = setTimeout(() => {
-      setFeedback(null);
+      setResult(null);
       onDone?.();
     }, duration[type]);
-  }, []);
+  }, [roundKey]);
 
-  return [feedback, showFeedback];
+  return [isCurrentRound ? result.type : null, showFeedback];
 }

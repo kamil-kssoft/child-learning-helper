@@ -39,10 +39,22 @@ function ClockExercise({ kind }) {
   const [level, setLevel] = useState(CLOCK_LEVELS[0]);
   const [round, setRound] = useState(() => createClockRound(CLOCK_LEVELS[0]));
   const [solved, setSolved] = useState(false);
-  const [feedback, showFeedback] = useFeedback();
+  const [feedback, showFeedback] = useFeedback(round);
   const fromClock = round.direction === 'clock-to-text';
   const words = (time) => getClockTimeWords(time, locale);
-  const faceLabel = (time) => t(`clocks.${kind}.face`, { time: formatClockTime(time) });
+  function faceLabel(time) {
+    if (kind === 'digital') return t('clocks.digital.face', { time: formatClockTime(time) });
+
+    // The dial numbers are spaced 30° apart, starting with 12 at 0°.
+    const { hour, minute } = getClockAngles(time);
+    const hourPosition = hour / 30;
+    const hourIndex = Math.floor(hourPosition);
+    return t(Number.isInteger(hourPosition) ? 'clocks.analog.face' : 'clocks.analog.faceBetween', {
+      hourMark: hourIndex || 12,
+      nextHourMark: (hourIndex + 1) % 12 || 12,
+      minuteMark: minute / 30 || 12,
+    });
+  }
 
   function startRound(nextLevel) {
     setLevel(nextLevel);

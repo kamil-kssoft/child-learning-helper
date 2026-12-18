@@ -45,3 +45,34 @@ test('shared feedback restarts on repeat and uses 800 ms for mistakes and 1200 m
   }
   expect(onDone).toHaveBeenCalledTimes(1);
 });
+
+test('switching rounds clears feedback and cancels its pending completion', () => {
+  jest.useFakeTimers();
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  const onDone = jest.fn();
+  function Exercise({ round }) {
+    const [feedback, showFeedback] = useFeedback(round);
+    return <>
+      <button onClick={() => showFeedback('success', onDone)}>Correct</button>
+      <Feedback type={feedback} />
+    </>;
+  }
+  const status = () => container.querySelector('.feedback-status').textContent;
+  try {
+    act(() => root.render(<Exercise round={0} />));
+    act(() => container.querySelector('button').click());
+    expect(container.querySelector('.feedback-status .feedback-text')?.textContent).toBe('Brawo!');
+    act(() => root.render(<Exercise round={1} />));
+    expect(status()).toBe('');
+    act(() => root.render(<Exercise round={0} />));
+    expect(status()).toBe('');
+    act(() => jest.advanceTimersByTime(1200));
+    expect(onDone).not.toHaveBeenCalled();
+  } finally {
+    act(() => root.unmount());
+    jest.useRealTimers();
+    delete global.IS_REACT_ACT_ENVIRONMENT;
+  }
+});

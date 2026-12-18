@@ -31,6 +31,7 @@ afterEach(() => {
   container.remove();
   localStorage.clear();
   jest.restoreAllMocks();
+  jest.useRealTimers();
   delete window.speechSynthesis;
   delete window.SpeechSynthesisUtterance;
   delete global.IS_REACT_ACT_ENVIRONMENT;
@@ -85,6 +86,7 @@ test.each(['picture-to-word', 'word-to-picture'])('%s keeps answers locked after
 });
 
 test.each(['picture-to-word', 'word-to-picture'])('%s automatically reads each round and waits for completion', async (mode) => {
+  jest.useFakeTimers();
   audio.soundEnabled = true;
   window.speechSynthesis = {};
   window.SpeechSynthesisUtterance = function Utterance() {};
@@ -102,6 +104,7 @@ test.each(['picture-to-word', 'word-to-picture'])('%s automatically reads each r
   tap(answer('kaczuszka'));
   expect(container.textContent).toContain('Brawo!');
   tap(button('Dalej'));
+  expect(container.querySelector('.feedback-status').textContent).toBe('');
   expect(audio.speak).toHaveBeenCalledTimes(2);
   const nextChoice = answer(buildGameRounds(mode)[1].target.labels.pl);
   expect(nextChoice.disabled).toBe(true);

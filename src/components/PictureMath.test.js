@@ -81,10 +81,12 @@ test('the Maths tile leads to touch rounds, supports retry, and keeps progress o
   expect(status()).toContain('Rozwiązane zadania: 0');
   expect(container.querySelector('h2').textContent).toBe(prompt);
   await click(button('1'));
+  expect(feedback()).toContain('Brawo!');
   expect(status()).toContain('Rozwiązane zadania: 1');
   expect(button('1').disabled).toBe(true);
 
   await next();
+  expect(feedback()).toBe('');
   await click(button('Tyle samo'));
   expect(feedback()).toContain('Spróbuj jeszcze raz!');
   await click(button('Lewy koszyk'));

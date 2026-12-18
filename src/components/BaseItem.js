@@ -23,7 +23,6 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
 
   const [currentSequences, setCurrentSequences] = useState([]);
   const [currentSequenceIdx, setCurrentSequenceIdx] = useState(0);
-  const [feedback, showFeedback] = useFeedback();
   const [wrongTileIdx, setWrongTileIdx] = useState(null);
   const [isLocked, setIsLocked] = useState(false);
   const [isAdvancing, setIsAdvancing] = useState(false);
@@ -56,6 +55,8 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
     const currentSet = generateArrayWithSubitems(values, tilesCount, randomize);
     setCurrentSequences(currentSet);
     setCurrentSequenceIdx(0);
+    setWrongTileIdx(null);
+    setIsLocked(false);
   }, [values, tilesCount, randomize, requestedTilesCount]);
 
   useEffect(() => {
@@ -63,6 +64,7 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
   }, [generateValues]);
 
   const currentRound = currentSequences[currentSequenceIdx];
+  const [feedback, showFeedback] = useFeedback(currentRound);
   const currentItems = currentRound?.items || [];
   const correctIndex = currentRound?.correctIndex ?? 0;
   const correctItem = currentItems[correctIndex];

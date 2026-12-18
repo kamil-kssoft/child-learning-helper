@@ -53,11 +53,13 @@ function Memory({ audio, onReplay }) {
   const [deck] = useState(buildMemoryDeck);
   const [matched, setMatched] = useState([]);
   const [open, setOpen] = useState([]);
-  const [feedback, showFeedback] = useFeedback();
+  const [feedbackKey, setFeedbackKey] = useState(0);
+  const [feedback, showFeedback] = useFeedback(feedbackKey);
   const done = matched.length === deck.length;
 
   function flip(index) {
     if (open.length === 0) {
+      setFeedbackKey((key) => key + 1);
       setOpen([index]);
       return;
     }
@@ -72,6 +74,11 @@ function Memory({ audio, onReplay }) {
     } else {
       setOpen(pair);
     }
+  }
+
+  function hideCards() {
+    setFeedbackKey((key) => key + 1);
+    setOpen([]);
   }
 
   return <>
@@ -90,7 +97,7 @@ function Memory({ audio, onReplay }) {
       })}
     </div>
     {done && <Replay onReplay={onReplay} />}
-    {open.length === 2 && <Action icon="↩️" label={t('games.hideCards')} onClick={() => setOpen([])} />}
+    {open.length === 2 && <Action icon="↩️" label={t('games.hideCards')} onClick={hideCards} />}
   </>;
 }
 

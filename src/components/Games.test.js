@@ -196,6 +196,26 @@ test('leaving a sound game aborts the pending prompt', async () => {
   expect(container.querySelector('.games-picker')).not.toBeNull();
 });
 
+test('Memory clears feedback when hiding cards or starting another pair without waiting', () => {
+  jest.useFakeTimers();
+  openGame('memory');
+  const cards = [...container.querySelectorAll('.games-memory button')];
+  const feedback = container.querySelector('.feedback-status');
+
+  tap(cards[0]);
+  tap(cards[1]);
+  expect(feedback.textContent).toContain('Spróbuj');
+  tap(button('Zakryj karty'));
+  expect(feedback.textContent).toBe('');
+
+  tap(cards[0]);
+  expect(feedback.textContent).toBe('');
+  tap(cards[6]);
+  expect(feedback.textContent).toContain('Brawo!');
+  tap(cards[1]);
+  expect(feedback.textContent).toBe('');
+});
+
 test('Memory allows a missed pair to be turned back over and a finished board to be replayed', () => {
   openGame('memory');
   const cards = [...container.querySelectorAll('.games-memory button')];

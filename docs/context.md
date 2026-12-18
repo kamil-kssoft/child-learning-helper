@@ -1,0 +1,10 @@
+# Kontekst projektu
+
+Zabawa w naukę to aplikacja React dla dzieci. Menu prowadzi do kategorii nauki, quizów i zabaw. Interfejs wspiera polski, angielski i włoski; kurs pierwszego czytania jest celowo polski.
+
+- Trasy są rejestrowane w `src/App.js`, kategorie w `src/components/Menu.js`, a treści i generatory rund w `src/config/`.
+- Teksty interfejsu znajdują się w `src/i18n/ui/`. `LocaleProvider` udostępnia język i tłumaczenia; `useAudio` uwzględnia język głosu i ustawienia odsłuchu.
+- `Feedback` i `useFeedback` odpowiadają za wspólny komunikat wyniku. Stan rundy, przejście dalej i ewentualny zapis postępu należą do ćwiczenia.
+- Niektóre kursy zapisują ukończone pozycje przez `useLearningProgress`. Zabawy, matematyka obrazkowa i zegary nie zapisują postępu. Poziomy zegara obejmują minuty w odstępach odpowiednio 60, 30, 15 i 5 minut; zegar jest 12-godzinny, a rundy losowe i bez limitu.
+
+Zasady projektowania kolejnych ćwiczeń opisuje [ADR 0001](adr/0001-exercise-design.md).

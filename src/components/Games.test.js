@@ -31,6 +31,7 @@ afterEach(() => {
   container.remove();
   localStorage.clear();
   jest.restoreAllMocks();
+  jest.useRealTimers();
   delete window.speechSynthesis;
   delete window.SpeechSynthesisUtterance;
   delete global.IS_REACT_ACT_ENVIRONMENT;
@@ -70,31 +71,58 @@ test.each(['picture-to-word', 'word-to-picture'])('%s requires a browser speech 
   expect(container.querySelector('button')).toBeNull();
 });
 
-test('a failed prompt blocks answers until the child can hear it', async () => {
+test.each(['picture-to-word', 'word-to-picture'])('%s keeps answers locked after a failed automatic prompt until replay succeeds', async (mode) => {
   audio.soundEnabled = true;
   window.speechSynthesis = {};
   window.SpeechSynthesisUtterance = function Utterance() {};
   audio.speak.mockResolvedValueOnce({ ok: false, issue: 'blocked' });
-  openGame('word-to-picture');
-  const answer = button('kaczuszka');
+  await act(async () => openGame(mode));
+  const answer = button(mode === 'picture-to-word' ? 'Wybieram: kaczuszka' : 'kaczuszka');
+  expect(audio.speak).toHaveBeenCalledTimes(1);
   expect(answer.disabled).toBe(true);
-  await act(async () => button('Posłuchaj').click());
-  expect(answer.disabled).toBe(true);
+  expect(container.querySelector('[role=alert]')).not.toBeNull();
   await act(async () => button('Posłuchaj').click());
   expect(answer.disabled).toBe(false);
-  expect(audio.speak).toHaveBeenLastCalledWith(expect.stringContaining('kaczuszka'), expect.any(Object));
 });
 
-test('picture-to-word lets a child hear a choice before confirming it', async () => {
+test.each(['picture-to-word', 'word-to-picture'])('%s automatically reads each round and waits for completion', async (mode) => {
+  jest.useFakeTimers();
   audio.soundEnabled = true;
   window.speechSynthesis = {};
   window.SpeechSynthesisUtterance = function Utterance() {};
-  openGame('picture-to-word');
-  await act(async () => button('Posłuchaj').click());
+  let finish;
+  const pending = () => new Promise((resolve) => { finish = resolve; });
+  audio.speak.mockImplementation(pending);
+  openGame(mode);
+  const answer = (label) => button(mode === 'picture-to-word' ? `Wybieram: ${label}` : label);
+  expect(audio.speak).toHaveBeenCalledTimes(1);
+  expect(answer('kaczuszka').disabled).toBe(true);
+  if (mode === 'word-to-picture') expect(audio.speak.mock.calls[0][0]).toContain('kaczuszka');
+  expect(audio.speak.mock.calls[0][1].requireCompletion).toBe(true);
+  await act(async () => finish({ ok: true }));
+  expect(answer('kaczuszka').disabled).toBe(false);
+  tap(answer('kaczuszka'));
+  expect(container.textContent).toContain('Brawo!');
+  tap(button('Dalej'));
+  expect(container.querySelector('.feedback-status').textContent).toBe('');
+  expect(audio.speak).toHaveBeenCalledTimes(2);
+  const nextChoice = answer(buildGameRounds(mode)[1].target.labels.pl);
+  expect(nextChoice.disabled).toBe(true);
+  await act(async () => finish({ ok: true }));
+  expect(nextChoice.disabled).toBe(false);
+});
+
+test('picture-to-word option playback is separate and a failure does not lock choosing', async () => {
+  audio.soundEnabled = true;
+  window.speechSynthesis = {};
+  window.SpeechSynthesisUtterance = function Utterance() {};
+  await act(async () => openGame('picture-to-word'));
   const choose = button('Wybieram: kaczuszka');
-  expect(choose.disabled).toBe(true);
+  expect(choose.disabled).toBe(false);
+  audio.speak.mockResolvedValueOnce({ ok: false, issue: 'blocked' });
   await act(async () => button('Posłuchaj: kaczuszka').click());
-  expect(audio.speak).toHaveBeenLastCalledWith('kaczuszka', expect.any(Object));
+  expect(audio.speak.mock.calls[1][0]).toBe('kaczuszka');
+  expect(choose.disabled).toBe(false);
   tap(choose);
   expect(container.textContent).toContain('Brawo!');
 });
@@ -115,26 +143,26 @@ function useRealGameAudio() {
 
 test.each(['picture-to-word', 'word-to-picture'])('%s does not unlock before a sound-off event arrives', async (mode) => {
   useRealGameAudio();
-  openGame(mode);
-  const listen = button('Posłuchaj');
   const choices = () => [...container.querySelectorAll('.games-choices button')];
-  expect(choices().length).toBeGreaterThan(0);
+  openGame(mode);
   expect(choices().every(({ disabled }) => disabled)).toBe(true);
-
+  const started = new Promise((resolve) => {
+    window.speechSynthesis.speak.mockImplementation(resolve);
+  });
+  const utterance = await started;
+  utterance.onstart();
   localStorage.setItem('soundEnabled', 'false');
-  await act(async () => listen.click());
+  await act(async () => utterance.onend());
 
-  expect(window.speechSynthesis.speak).not.toHaveBeenCalled();
   expect(choices().every(({ disabled }) => disabled)).toBe(true);
 });
 
 test.each(['picture-to-word', 'word-to-picture'])('%s blocks an open round when another tab disables sound', async (mode) => {
   useRealGameAudio();
-  openGame(mode);
   jest.useFakeTimers('legacy');
   try {
+    openGame(mode);
     await act(async () => {
-      button('Posłuchaj').click();
       await Promise.resolve();
       jest.advanceTimersByTime(0);
     });
@@ -151,6 +179,41 @@ test.each(['picture-to-word', 'word-to-picture'])('%s blocks an open round when 
   });
   expect(container.textContent).toContain('Ta zabawa potrzebuje dźwięku');
   expect(container.querySelector('.games-choices')).toBeNull();
+});
+
+test('leaving a sound game aborts the pending prompt', async () => {
+  audio.soundEnabled = true;
+  window.speechSynthesis = { cancel: jest.fn() };
+  window.SpeechSynthesisUtterance = function Utterance() {};
+  let finish;
+  audio.speak.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+  openGame('word-to-picture');
+  const { signal } = audio.speak.mock.calls[0][2];
+  openGame();
+  expect(signal.aborted).toBe(true);
+  expect(window.speechSynthesis.cancel).toHaveBeenCalled();
+  await act(async () => finish({ ok: true }));
+  expect(container.querySelector('.games-picker')).not.toBeNull();
+});
+
+test('Memory clears feedback when hiding cards or starting another pair without waiting', () => {
+  jest.useFakeTimers();
+  openGame('memory');
+  const cards = [...container.querySelectorAll('.games-memory button')];
+  const feedback = container.querySelector('.feedback-status');
+
+  tap(cards[0]);
+  tap(cards[1]);
+  expect(feedback.textContent).toContain('Spróbuj');
+  tap(button('Zakryj karty'));
+  expect(feedback.textContent).toBe('');
+
+  tap(cards[0]);
+  expect(feedback.textContent).toBe('');
+  tap(cards[6]);
+  expect(feedback.textContent).toContain('Brawo!');
+  tap(cards[1]);
+  expect(feedback.textContent).toBe('');
 });
 
 test('Memory allows a missed pair to be turned back over and a finished board to be replayed', () => {

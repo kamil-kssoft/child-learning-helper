@@ -96,6 +96,16 @@
   box-shadow: 0 0 20px rgba(76, 175, 80, 0.8) !important;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .feedback-overlay .feedback-content {
+    animation: none;
+  }
+
+  .confetti-container {
+    display: none;
+  }
+}
+
 @keyframes tile-bounce {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.08); }

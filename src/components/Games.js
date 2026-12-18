@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { buildGameRounds, buildMemoryDeck, gameModes } from '../config/games';
 import { getItemLabel } from '../config/content';
 import { useAudio } from '../hooks/useAudio';
+import { useFeedback } from '../hooks/useFeedback';
 import { useLocale, useT } from '../i18n/LocaleContext';
 import { ISSUE_BLOCKED } from '../utils/audioPermissions';
+import { getSoundEnabled } from '../utils/audioSettings';
 import BackButton from './BackButton';
+import Feedback from './Feedback';
 import SoundPermissionMessage from './SoundPermissionMessage';
 import './Games.css';
 
@@ -26,16 +29,6 @@ function Action({ icon, label, onClick, disabled }) {
   return <button type="button" className="games-action" aria-label={label} onClick={onClick} disabled={disabled}>
     <span aria-hidden="true">{icon}</span> {label}
   </button>;
-}
-
-function GameFeedback({ feedback }) {
-  const t = useT();
-  return <div className="games-status" role="status">
-    {feedback && <>
-      <span aria-hidden="true">{feedback === 'success' ? '⭐ ' : '💛 '}</span>
-      {t(`games.${feedback}`)}
-    </>}
-  </div>;
 }
 
 function GameInstruction({ text, audio, onListen, busy }) {
@@ -60,21 +53,21 @@ function Memory({ audio, onReplay }) {
   const [deck] = useState(buildMemoryDeck);
   const [matched, setMatched] = useState([]);
   const [open, setOpen] = useState([]);
-  const [feedback, setFeedback] = useState('');
+  const [feedbackKey, setFeedbackKey] = useState(0);
+  const [feedback, showFeedback] = useFeedback(feedbackKey);
   const done = matched.length === deck.length;
 
   function flip(index) {
     if (open.length === 0) {
+      setFeedbackKey((key) => key + 1);
       setOpen([index]);
-      setFeedback('');
       return;
     }
 
     const pair = [open[0], index];
     const same = deck[pair[0]] === deck[index];
-    const result = same ? 'success' : 'retry';
-    setFeedback(result);
-    if (audio.soundEnabled && speechAvailable()) audio.speak(t(`games.${result}`));
+    showFeedback(same ? 'success' : 'wrong');
+    if (audio.soundEnabled && speechAvailable()) audio.speak(t(same ? 'feedback.success' : 'feedback.wrongSpeech'));
     if (same) {
       setMatched([...matched, ...pair]);
       setOpen([]);
@@ -83,7 +76,13 @@ function Memory({ audio, onReplay }) {
     }
   }
 
+  function hideCards() {
+    setFeedbackKey((key) => key + 1);
+    setOpen([]);
+  }
+
   return <>
+    <Feedback type={feedback} />
     <GameInstruction text={t('games.memory.instruction')} audio={audio} />
     <div className="games-hint" aria-hidden="true">🃏 🃏 → 🐾 🐾 ✓</div>
     <div className="games-memory">
@@ -97,11 +96,8 @@ function Memory({ audio, onReplay }) {
         </button>;
       })}
     </div>
-    {done ? <Replay onReplay={onReplay} /> : <GameFeedback feedback={feedback} />}
-    {open.length === 2 && <Action icon="↩️" label={t('games.hideCards')} onClick={() => {
-      setOpen([]);
-      setFeedback('');
-    }} />}
+    {done && <Replay onReplay={onReplay} />}
+    {open.length === 2 && <Action icon="↩️" label={t('games.hideCards')} onClick={hideCards} />}
   </>;
 }
 
@@ -122,34 +118,48 @@ function QuizGame({ mode, audio, onReplay }) {
 
 function QuizRound({ round, mode, audio, onNext }) {
   const { locale, t } = useLocale();
-  const [feedback, setFeedback] = useState('');
+  const [outcome, setOutcome] = useState('');
   const [chosen, setChosen] = useState(null);
   const [ordered, setOrdered] = useState([]);
-  const [heardPrompt, setHeardPrompt] = useState(false);
-  const [heardOption, setHeardOption] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [speechFailed, setSpeechFailed] = useState(false);
+  const [promptState, setPromptState] = useState('pending');
+  const [feedback, showFeedback] = useFeedback();
+  const speechRequest = useRef(null);
+  const { speak } = audio;
   const { id, needsSound } = mode;
   const nameChoices = id === 'picture-to-word';
   const sorting = id === 'size';
-  const done = feedback === 'success';
+  const done = outcome === 'success';
   const instruction = t(`games.${id}.instruction`);
-  const locked = done || (needsSound && (!heardPrompt || busy));
+  const prompt = id === 'word-to-picture' ? `${instruction} ${getItemLabel(round.target, locale)}.` : instruction;
+  const locked = done || (needsSound && promptState !== 'ready');
 
-  async function listen(index = null) {
-    const label = getItemLabel(round.target, locale);
-    const prompt = id === 'word-to-picture' ? `${instruction} ${label}.` : instruction;
-    setBusy(true);
-    setHeardOption(null);
-    const result = await audio.speak(index === null ? prompt : getItemLabel(round.options[index], locale), {
-      requireCompletion: true,
-      timeoutMs: 10000,
-    });
-    setSpeechFailed(!result?.ok);
-    setHeardPrompt(Boolean(result?.ok));
-    if (result?.ok) setHeardOption(index);
-    setBusy(false);
-  }
+  const listen = useCallback(async (text, isPrompt) => {
+    speechRequest.current?.abort();
+    const request = new AbortController();
+    speechRequest.current = request;
+    if (isPrompt) setPromptState('pending');
+
+    let result;
+    try {
+      result = await speak(text, { requireCompletion: isPrompt, timeoutMs: 10000 }, { signal: request.signal });
+    } catch {
+      // Treat a rejected prompt like any other TTS failure.
+    }
+    if (request.signal.aborted) return;
+    speechRequest.current = null;
+    if (isPrompt) setPromptState(result?.ok && getSoundEnabled() ? 'ready' : 'failed');
+  }, [speak]);
+
+  useEffect(() => {
+    if (!needsSound) return;
+    listen(prompt, true);
+    return () => {
+      if (!speechRequest.current) return;
+      speechRequest.current.abort();
+      speechRequest.current = null;
+      window.speechSynthesis?.cancel?.();
+    };
+  }, [listen, needsSound, prompt]);
 
   function choose(index) {
     setChosen(index);
@@ -158,14 +168,18 @@ function QuizRound({ round, mode, audio, onNext }) {
       : index === round.correctIndex;
     if (sorting && correct) setOrdered([...ordered, index]);
     const finished = correct && (!sorting || ordered.length + 1 === round.options.length);
-    const result = finished ? 'success' : correct ? 'step' : 'retry';
-    setFeedback(result);
-    if (!needsSound && audio.soundEnabled && speechAvailable()) audio.speak(t(`games.${result}`));
+    setOutcome(finished ? 'success' : correct ? 'step' : 'wrong');
+    if (finished || !correct) showFeedback(finished ? 'success' : 'wrong');
+    if (!needsSound && audio.soundEnabled && speechAvailable()) {
+      audio.speak(t(finished ? 'feedback.success' : correct ? 'games.step' : 'feedback.wrongSpeech'));
+    }
   }
 
   return <>
-    <GameInstruction text={instruction} audio={audio} busy={busy} onListen={needsSound ? () => listen() : undefined} />
-    {needsSound && speechFailed && <SoundPermissionMessage issue={audio.permissionIssue || ISSUE_BLOCKED} />}
+    <Feedback type={feedback} />
+    <GameInstruction text={instruction} audio={audio}
+      busy={needsSound && promptState === 'pending'} onListen={needsSound ? () => listen(prompt, true) : undefined} />
+    {needsSound && promptState === 'failed' && <SoundPermissionMessage issue={audio.permissionIssue || ISSUE_BLOCKED} />}
     {nameChoices && <div className="games-prompt-picture" role="img" aria-label={getItemLabel(round.target, locale)}>
       <Picture item={round.target} />
     </div>}
@@ -190,14 +204,14 @@ function QuizRound({ round, mode, audio, onNext }) {
         const label = getItemLabel(sorting ? option.item : option, locale);
         const placed = ordered.includes(index);
         const correct = sorting ? placed : chosen === index && done;
-        const retry = chosen === index && feedback === 'retry';
+        const retry = chosen === index && outcome === 'wrong';
         return nameChoices ? <div className="games-name-choice" key={index} data-correct={correct} data-retry={retry}>
-          <button type="button" className="games-tile" aria-label={`${t('games.listen')}: ${label}`}
-            onClick={() => listen(index)} disabled={locked}>
-            <span aria-hidden="true">🔊</span> <small>{label}</small>
+          <button type="button" className="games-tile" aria-label={`${t('games.choose')}: ${label}`}
+            onClick={() => choose(index)} disabled={locked}>
+            <small>{label}</small>
           </button>
-          <button type="button" className="games-action" aria-label={`${t('games.choose')}: ${label}`}
-            onClick={() => choose(index)} disabled={locked || heardOption !== index}>✓</button>
+          <button type="button" className="games-action" aria-label={`${t('games.listen')}: ${label}`}
+            onClick={() => listen(label, false)} disabled={locked}>🔊</button>
         </div> : <button type="button" key={index} className="games-tile"
           data-correct={correct} data-retry={retry} disabled={locked || placed}
           aria-label={sorting ? t('games.size.option', { label, size: option.scale * 100 }) : label}
@@ -207,7 +221,7 @@ function QuizRound({ round, mode, audio, onNext }) {
         </button>;
       })}
     </div>
-    <GameFeedback feedback={feedback} />
+    {sorting && <p className="games-status" role="status">{outcome === 'step' && t('games.step')}</p>}
     {done && <Action icon="➡️" label={t('games.next')} onClick={onNext} />}
   </>;
 }

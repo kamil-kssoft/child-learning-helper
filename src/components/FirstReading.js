@@ -7,9 +7,11 @@ import {
 } from '../config/firstReading';
 import { useAudio } from '../hooks/useAudio';
 import { useLearningProgress } from '../hooks/useLearningProgress';
+import { useFeedback } from '../hooks/useFeedback';
 import { useLocale, useT } from '../i18n/LocaleContext';
 import { loadProgress } from '../utils/learningProgress';
 import BackButton from './BackButton';
+import Feedback from './Feedback';
 import ProgressBar from './ProgressBar';
 import SoundPermissionMessage from './SoundPermissionMessage';
 import './FirstReading.css';
@@ -26,7 +28,8 @@ function ReadingCourse() {
     getFirstUnfinishedRound(loadProgress()[FIRST_READING_PROGRESS] || [])
   );
   const [quiz, setQuiz] = useState(false);
-  const [feedback, setFeedback] = useState(null);
+  const [selection, setSelection] = useState(null);
+  const [feedback, showFeedback] = useFeedback(index);
   const [unlocking, setUnlocking] = useState(false);
   const [cueFailed, setCueFailed] = useState(false);
   const speechRequest = useRef(null);
@@ -52,7 +55,7 @@ function ReadingCourse() {
     previous?.controller.abort();
     const controller = new AbortController();
     speechRequest.current = { controller, isCue };
-    const result = await speak(text, { signal: controller.signal });
+    const result = await speak(text, undefined, { signal: controller.signal });
     if (controller.signal.aborted) return;
     speechRequest.current = null;
     if (isCue && result) {
@@ -79,20 +82,22 @@ function ReadingCourse() {
   function choose(choice) {
     const correct = choice === round.answer;
     if (correct) markComplete(FIRST_READING_PROGRESS, round.id);
-    setFeedback({ correct, choice });
+    setSelection({ correct, choice });
+    showFeedback(correct ? 'success' : 'wrong');
     if (hasAudio) speakReading(t(correct ? 'feedback.success' : 'feedback.wrongSpeech'));
   }
 
   function goTo(nextIndex) {
     setIndex(nextIndex);
     setQuiz(false);
-    setFeedback(null);
+    setSelection(null);
   }
 
   return (
     <main className="first-reading">
       <BackButton />
       <h1>{t('menu.item.firstReading')}</h1>
+      <Feedback type={feedback} />
       <ProgressBar
         value={completed}
         max={readingRounds.length}
@@ -134,18 +139,15 @@ function ReadingCourse() {
               <button
                 type="button"
                 key={choice}
-                disabled={feedback?.correct}
-                className={feedback?.choice === choice ? (feedback.correct ? 'reading-correct' : 'reading-retry') : ''}
+                disabled={selection?.correct}
+                className={selection?.choice === choice ? (selection.correct ? 'reading-correct' : 'reading-retry') : ''}
                 onClick={() => choose(choice)}
               >
                 {choice}
               </button>
             ))}
           </div>
-          <p role="status">{feedback && (feedback.correct ? '⭐ ' : '💛 ')}
-            {feedback && t(feedback.correct ? 'feedback.success' : 'feedback.wrong')}
-          </p>
-          {feedback?.correct && (
+          {selection?.correct && (
             <button type="button" onClick={() => goTo(index + 1 < readingRounds.length ? index + 1 : -1)}>
               ➡️ {t('reading.next')}
             </button>

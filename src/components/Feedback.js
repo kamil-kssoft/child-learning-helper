@@ -3,36 +3,24 @@ import './Feedback.css';
 
 function Feedback({ type }) {
   const t = useT();
-  if (!type) return null;
-
-  if (type === 'success') {
-    return (
-      <div className="feedback-overlay feedback-success" aria-live="polite">
+  const success = type === 'success';
+  return <div role="status" className="feedback-status">
+    {type && (
+      <div className={`feedback-overlay feedback-${type}`}>
         <div className="feedback-content">
-          <span className="feedback-emoji">⭐</span>
-          <span className="feedback-text">{t('feedback.success')}</span>
+          <span className="feedback-emoji" aria-hidden="true">{success ? '⭐' : '🤔'}</span>
+          <span className="feedback-text">{t(`feedback.${type}`)}</span>
         </div>
-        <div className="confetti-container">
-          {Array.from({ length: 20 }, (_, i) => (
-            <div key={i} className="confetti-piece" style={{ '--i': i }} />
-          ))}
-        </div>
+        {success && (
+          <div className="confetti-container" aria-hidden="true">
+            {Array.from({ length: 20 }, (_, i) => (
+              <div key={i} className="confetti-piece" style={{ '--i': i }} />
+            ))}
+          </div>
+        )}
       </div>
-    );
-  }
-
-  if (type === 'wrong') {
-    return (
-      <div className="feedback-overlay feedback-wrong" aria-live="polite">
-        <div className="feedback-content">
-          <span className="feedback-emoji">🤔</span>
-          <span className="feedback-text">{t('feedback.wrong')}</span>
-        </div>
-      </div>
-    );
-  }
-
-  return null;
+    )}
+  </div>;
 }
 
 export default Feedback;

@@ -1,8 +1,10 @@
 import { useId, useState } from 'react';
 import { createMathRound, MATH_LEVELS } from '../config/pictureMath';
 import { useAudio } from '../hooks/useAudio';
+import { useFeedback } from '../hooks/useFeedback';
 import { useT } from '../i18n/LocaleContext';
 import BackButton from './BackButton';
+import Feedback from './Feedback';
 import SoundPermissionMessage from './SoundPermissionMessage';
 import './PictureMath.css';
 
@@ -59,9 +61,9 @@ function PictureMath() {
   const [index, setIndex] = useState(0);
   const [round, setRound] = useState(() => createMathRound(MATH_LEVELS[0], 0));
   const [basket, setBasket] = useState(0);
-  const [feedback, setFeedback] = useState(null);
+  const [feedback, showFeedback] = useFeedback();
   const [completed, setCompleted] = useState(0);
-  const solved = feedback === 'success';
+  const [solved, setSolved] = useState(false);
   const prompt = promptFor(t, round);
 
   function startRound(nextLevel, nextIndex) {
@@ -70,21 +72,23 @@ function PictureMath() {
     setIndex(nextIndex);
     setRound(nextRound);
     setBasket(nextRound.start ?? 0);
-    setFeedback(null);
+    setSolved(false);
     audio.speak(promptFor(t, nextRound));
   }
 
   function check(answer) {
     if (solved) return;
     const correct = answer === round.answer;
-    setFeedback(correct ? 'success' : 'wrong');
-    if (correct) setCompleted((count) => count + 1);
+    showFeedback(correct ? 'success' : 'wrong');
+    if (correct) {
+      setSolved(true);
+      setCompleted((count) => count + 1);
+    }
     audio.speak(t(correct ? 'feedback.success' : 'feedback.wrongSpeech'));
   }
 
   function moveApple(change) {
     setBasket((count) => count + change);
-    setFeedback(null);
   }
 
   // Apples are moved between two trays, so any move can also be undone by touch.
@@ -165,15 +169,8 @@ function PictureMath() {
         </>
       )}
 
-      <div role="status">
-        {feedback && (
-          <p>
-            <span aria-hidden="true">{solved ? '⭐' : '🙂'} </span>
-            {t(`feedback.${feedback}`)}
-          </p>
-        )}
-        <p>{t('math.completed', { count: completed })}</p>
-      </div>
+      <p className="math-completed" role="status">{t('math.completed', { count: completed })}</p>
+      <Feedback type={feedback} />
       {solved && (
         <button type="button" aria-label={t('math.next')} onClick={() => startRound(level, index + 1)}>
           <span aria-hidden="true">➡️</span> {t('math.next')}

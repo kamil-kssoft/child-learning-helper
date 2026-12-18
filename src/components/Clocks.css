@@ -1,0 +1,94 @@
+.clocks {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 2rem;
+  text-align: center;
+  color: #242850;
+}
+
+.clocks > .back-button {
+  position: static;
+  display: inline-block;
+}
+
+.clocks h1, .clocks h2 {
+  margin: 0.75rem 0;
+  font-size: clamp(1.15rem, 5vw, 1.8rem);
+}
+
+.clock-levels, .clock-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.clock-prompt {
+  font-size: 1.35rem;
+}
+
+.clock-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 1rem auto;
+}
+
+.clock-choice {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.clocks button {
+  min-width: 44px;
+  min-height: 48px;
+  padding: 0.3rem;
+  border: 2px solid #aebdeb;
+  border-radius: 0.8rem;
+  background: #eef2ff;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.clocks button:focus-visible {
+  outline: 3px solid #3822a0;
+  outline-offset: 2px;
+}
+
+.clock-choice > button:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.clocks button:disabled {
+  cursor: default;
+}
+
+.clocks [aria-pressed="true"], .clocks [data-correct="true"] {
+  border-color: #3e875d;
+  background: #dcf7da;
+}
+
+.clock-analog {
+  display: block;
+  width: min(100%, 8rem);
+  margin: auto;
+}
+
+.clock-prompt .clock-analog {
+  width: min(45vw, 11rem);
+}
+
+.clock-digital {
+  display: inline-block;
+  padding: 0.2em 0.35em;
+  border-radius: 0.35rem;
+  background: #242850;
+  color: white;
+  font: bold clamp(1.35rem, 6vw, 2.4rem) monospace;
+}

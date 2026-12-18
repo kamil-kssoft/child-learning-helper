@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { generateArrayWithSubitems } from '../utils/arrayUtils';
 import { useAudio } from '../hooks/useAudio';
 import { useT } from '../i18n/LocaleContext';
@@ -8,8 +8,8 @@ import ProgressBar from './ProgressBar';
 import SoundPermissionMessage from './SoundPermissionMessage';
 import SoundUnlockBanner from './SoundUnlockBanner';
 import { useLearningProgress } from '../hooks/useLearningProgress';
+import { useFeedback } from '../hooks/useFeedback';
 import { getProgressKey } from '../utils/learningProgress';
-import './Feedback.css';
 import './ProgressBar.css';
 import './BaseItem.css';
 
@@ -23,7 +23,7 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
 
   const [currentSequences, setCurrentSequences] = useState([]);
   const [currentSequenceIdx, setCurrentSequenceIdx] = useState(0);
-  const [feedback, setFeedback] = useState(null);
+  const [feedback, showFeedback] = useFeedback();
   const [wrongTileIdx, setWrongTileIdx] = useState(null);
   const [isLocked, setIsLocked] = useState(false);
   const [isAdvancing, setIsAdvancing] = useState(false);
@@ -39,7 +39,6 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
     permissionIssue,
     clearPermissionIssue,
   } = useAudio();
-  const feedbackTimeoutRef = useRef(null);
   const { markComplete } = useLearningProgress();
   const progressKey = useMemo(() => getProgressKey(), []);
 
@@ -108,14 +107,6 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
     quizPromptSpeech,
   ]);
 
-  useEffect(() => {
-    return () => {
-      if (feedbackTimeoutRef.current) {
-        clearTimeout(feedbackTimeoutRef.current);
-      }
-    };
-  }, []);
-
   const recordTaskComplete = useCallback(
     (item) => {
       if (item != null) {
@@ -132,19 +123,6 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
     }
     generateValues();
   }, [currentSequenceIdx, currentSequences.length, generateValues]);
-
-  const showFeedback = useCallback((type, onDone) => {
-    setFeedback(type);
-    if (feedbackTimeoutRef.current) {
-      clearTimeout(feedbackTimeoutRef.current);
-    }
-    feedbackTimeoutRef.current = setTimeout(() => {
-      setFeedback(null);
-      setWrongTileIdx(null);
-      setIsLocked(false);
-      if (onDone) onDone();
-    }, type === 'success' ? 1200 : 800);
-  }, []);
 
   const handleLearnClick = useCallback(() => {
     if (currentItems.length === 0) return;
@@ -170,14 +148,18 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
           playSuccess();
         }
         recordTaskComplete(correctItem);
-        showFeedback('success', advanceToNext);
+        showFeedback('success', () => {
+          setWrongTileIdx(null);
+          setIsLocked(false);
+          advanceToNext();
+        });
       } else {
         setWrongTileIdx(tileIdx);
         if (soundEnabled) {
           speak(t('feedback.wrongSpeech'));
           playWrong();
         }
-        showFeedback('wrong');
+        showFeedback('wrong', () => setWrongTileIdx(null));
       }
     },
     [

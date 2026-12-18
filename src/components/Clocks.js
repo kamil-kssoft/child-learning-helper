@@ -1,0 +1,106 @@
+import { useState } from 'react';
+import { Navigate, useParams } from 'react-router-dom';
+import {
+  CLOCK_KINDS, CLOCK_LEVELS, createClockRound, formatClockTime, getClockAngles, getClockTimeWords,
+} from '../config/clocks';
+import { useAudio } from '../hooks/useAudio';
+import { useFeedback } from '../hooks/useFeedback';
+import { useLocale } from '../i18n/LocaleContext';
+import BackButton from './BackButton';
+import Feedback from './Feedback';
+import SoundPermissionMessage from './SoundPermissionMessage';
+import './Clocks.css';
+
+function ClockFace({ kind, time }) {
+  if (kind === 'digital') return <span className="clock-digital" aria-hidden="true">{formatClockTime(time)}</span>;
+  const { hour, minute } = getClockAngles(time);
+  return <svg className="clock-analog" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+    <circle cx="60" cy="60" r="58" fill="white" stroke="currentColor" strokeWidth="2" />
+    {Array.from({ length: 60 }, (_, i) => (
+      <line key={i} x1="60" x2="60" y1="5" y2={i % 5 === 0 ? 11 : 8}
+        transform={`rotate(${i * 6} 60 60)`} stroke="currentColor" />
+    ))}
+    {Array.from({ length: 12 }, (_, i) => {
+      const angle = i * Math.PI / 6;
+      return <text key={i} x={60 + Math.sin(angle) * 39} y={60 - Math.cos(angle) * 39}
+        textAnchor="middle" dominantBaseline="central" fill="currentColor" fontSize="12">{i || 12}</text>;
+    })}
+    <line x1="60" x2="60" y1="60" y2="35" stroke="currentColor" strokeWidth="5" strokeLinecap="round"
+      transform={`rotate(${hour} 60 60)`} />
+    <line x1="60" x2="60" y1="60" y2="22" stroke="#6741aa" strokeWidth="2.5" strokeLinecap="round"
+      transform={`rotate(${minute} 60 60)`} />
+    <circle cx="60" cy="60" r="3" fill="currentColor" />
+  </svg>;
+}
+
+function ClockExercise({ kind }) {
+  const { locale, t } = useLocale();
+  const audio = useAudio();
+  const [level, setLevel] = useState(CLOCK_LEVELS[0]);
+  const [round, setRound] = useState(() => createClockRound(CLOCK_LEVELS[0]));
+  const [solved, setSolved] = useState(false);
+  const [feedback, showFeedback] = useFeedback();
+  const fromClock = round.direction === 'clock-to-text';
+  const words = (time) => getClockTimeWords(time, locale);
+  const faceLabel = (time) => t(`clocks.${kind}.face`, { time: formatClockTime(time) });
+
+  function startRound(nextLevel) {
+    setLevel(nextLevel);
+    setRound(createClockRound(nextLevel, round.target));
+    setSolved(false);
+  }
+
+  function choose(index) {
+    const correct = index === round.correctIndex;
+    setSolved(correct);
+    showFeedback(correct ? 'success' : 'wrong');
+  }
+
+  function listen(time) {
+    return audio.soundEnabled && (
+      <button type="button" className="clock-listen" aria-label={t('clocks.listen', { time: words(time) })}
+        onClick={() => audio.speak(words(time))}>
+        <span aria-hidden="true">🔊</span>
+      </button>
+    );
+  }
+
+  return <main className="clocks">
+    <BackButton />
+    <h1>{t(`clocks.${kind}.title`)}</h1>
+    <div className="clock-levels" role="group" aria-label={t('clocks.level')}>
+      {CLOCK_LEVELS.map((option) => (
+        <button key={option.id} type="button" aria-pressed={option === level} onClick={() => {
+          if (option !== level) startRound(option);
+        }}>{t(`clocks.level.${option.id}`)}</button>
+      ))}
+    </div>
+    <h2>{t(`clocks.prompt.${round.direction}`)}</h2>
+    <div className="clock-prompt">
+      {fromClock ? (
+        <span role="img" aria-label={faceLabel(round.target)}><ClockFace kind={kind} time={round.target} /></span>
+      ) : <><strong>{words(round.target)}</strong>{listen(round.target)}</>}
+    </div>
+    {audio.soundEnabled && <SoundPermissionMessage issue={audio.permissionIssue} onDismiss={audio.clearPermissionIssue} />}
+    <div className="clock-choices">
+      {round.options.map((time, index) => (
+        <div className="clock-choice" key={time}>
+          <button type="button" disabled={solved} data-correct={solved && index === round.correctIndex}
+            aria-label={fromClock ? undefined : faceLabel(time)} onClick={() => choose(index)}>
+            {fromClock ? words(time) : <ClockFace kind={kind} time={time} />}
+          </button>
+          {fromClock && listen(time)}
+        </div>
+      ))}
+    </div>
+    <Feedback type={feedback} />
+    {solved && <button type="button" onClick={() => startRound(level)}>{t('clocks.next')}</button>}
+  </main>;
+}
+
+export default function Clocks() {
+  const { kind } = useParams();
+  return CLOCK_KINDS.some(({ id }) => id === kind)
+    ? <ClockExercise key={kind} kind={kind} />
+    : <Navigate to="/menu" replace />;
+}

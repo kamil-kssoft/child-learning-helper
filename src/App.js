@@ -20,6 +20,7 @@ import CarBrands from './components/CarBrands';
 import Emotions from './components/Emotions';
 import Counting from './components/Counting';
 import PictureMath from './components/PictureMath';
+import Clocks from './components/Clocks';
 import Flags from './components/Flags';
 import BasicWords from './components/BasicWords';
 import DailyScenes from './components/DailyScenes';
@@ -57,6 +58,7 @@ function App() {
           <Route path="/sound" element={<SoundSettings />} />
           <Route path="/counting" element={<Counting />} />
           <Route path="/math" element={<PictureMath />} />
+          <Route path="/clocks/:kind" element={<Clocks />} />
           <Route path="/flags" element={<Flags />} />
           <Route path="/basic-words" element={<BasicWords />} />
           <Route path="/daily-scenes" element={<DailyScenes />} />

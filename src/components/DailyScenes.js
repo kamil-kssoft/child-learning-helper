@@ -4,15 +4,17 @@ import { useLocale } from '../i18n/LocaleContext';
 import { dailyScenes, weekScenes, isCorrect } from '../config/dailyScenes';
 import { useLearningProgress } from '../hooks/useLearningProgress';
 import { useAudio } from '../hooks/useAudio';
+import { useFeedback } from '../hooks/useFeedback';
 import BackButton from './BackButton';
+import Feedback from './Feedback';
 import SoundUnlockBanner from './SoundUnlockBanner';
 import SoundPermissionMessage from './SoundPermissionMessage';
 import './DailyScenes.css';
 
 const messages = {
-  pl: { listen: 'Posłuchaj', choose: 'Wybieram', next: 'Dalej', good: 'Dobrze! Możesz też porozmawiać o tym z opiekunem.', retry: 'Spróbuj jeszcze raz, spokojnie.', title: 'Codzienne scenki', week: 'Dni tygodnia — dodatkowy zestaw' },
-  en: { listen: 'Listen', choose: 'Choose', next: 'Next', good: 'Well done! You can also talk about this with your caregiver.', retry: 'Take your time and try again.', title: 'Everyday scenes', week: 'Days of the week — extra set' },
-  it: { listen: 'Ascolta', choose: 'Scelgo', next: 'Avanti', good: 'Ben fatto! Puoi anche parlarne con chi si prende cura di te.', retry: 'Con calma, riprova.', title: 'Scene quotidiane', week: 'Giorni della settimana — attività extra' },
+  pl: { listen: 'Posłuchaj', choose: 'Wybieram', next: 'Dalej', advice: 'Możesz też porozmawiać o tym z opiekunem.', title: 'Codzienne scenki', week: 'Dni tygodnia — dodatkowy zestaw' },
+  en: { listen: 'Listen', choose: 'Choose', next: 'Next', advice: 'You can also talk about this with your caregiver.', title: 'Everyday scenes', week: 'Days of the week — extra set' },
+  it: { listen: 'Ascolta', choose: 'Scelgo', next: 'Avanti', advice: 'Puoi anche parlarne con chi si prende cura di te.', title: 'Scene quotidiane', week: 'Giorni della settimana — attività extra' },
 };
 
 function DailyScenes() {
@@ -22,11 +24,12 @@ function DailyScenes() {
 }
 
 function SceneSet({ week }) {
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const m = messages[locale] || messages.pl;
   const scenes = week ? weekScenes : dailyScenes;
   const [index, setIndex] = useState(0);
-  const [feedback, setFeedback] = useState('');
+  const [solved, setSolved] = useState(false);
+  const [feedback, showFeedback] = useFeedback(index);
   const [unlocking, setUnlocking] = useState(false);
   const { markComplete } = useLearningProgress();
   const audio = useAudio();
@@ -35,13 +38,14 @@ function SceneSet({ week }) {
   const select = (optionIndex) => {
     const correct = isCorrect(scene, optionIndex);
     if (correct) markComplete(week ? 'daily-week' : 'daily-scenes', scene.id);
-    const message = correct ? m.good : m.retry;
-    setFeedback(correct ? 'good' : 'retry');
-    audio.speak(message);
+    setSolved(correct);
+    showFeedback(correct ? 'success' : 'wrong');
+    audio.speak(correct ? `${t('feedback.success')} ${m.advice}` : t('feedback.wrongSpeech'));
   };
 
   return <main className="daily-scenes">
     <BackButton />
+    <Feedback type={feedback} />
     {audio.soundEnabled && !audio.audioUnlocked && <SoundUnlockBanner isUnlocking={unlocking} onUnlock={async () => {
       setUnlocking(true);
       await audio.unlockAudio();
@@ -60,8 +64,10 @@ function SceneSet({ week }) {
         <button type="button" onClick={() => audio.speak(option.label[locale])} aria-label={`${m.listen}: ${option.label[locale]}`}>🔊</button>
       </div>)}
     </div>
-    {feedback && <p role="status">{m[feedback]}</p>}
-    {feedback === 'good' && <button type="button" onClick={() => { setIndex((index + 1) % scenes.length); setFeedback(''); }}>➡️ {m.next}</button>}
+    {solved && <>
+      <p>{m.advice}</p>
+      <button type="button" onClick={() => { setIndex((index + 1) % scenes.length); setSolved(false); }}>➡️ {m.next}</button>
+    </>}
   </main>;
 }
 

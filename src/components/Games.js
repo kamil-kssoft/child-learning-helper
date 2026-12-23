@@ -67,7 +67,6 @@ function Memory({ audio, onReplay }) {
     const pair = [open[0], index];
     const same = deck[pair[0]] === deck[index];
     showFeedback(same ? 'success' : 'wrong');
-    if (audio.soundEnabled && speechAvailable()) audio.speak(t(same ? 'feedback.success' : 'feedback.wrongSpeech'));
     if (same) {
       setMatched([...matched, ...pair]);
       setOpen([]);
@@ -170,8 +169,8 @@ function QuizRound({ round, mode, audio, onNext }) {
     const finished = correct && (!sorting || ordered.length + 1 === round.options.length);
     setOutcome(finished ? 'success' : correct ? 'step' : 'wrong');
     if (finished || !correct) showFeedback(finished ? 'success' : 'wrong');
-    if (!needsSound && audio.soundEnabled && speechAvailable()) {
-      audio.speak(t(finished ? 'feedback.success' : correct ? 'games.step' : 'feedback.wrongSpeech'));
+    if (!needsSound && !finished && correct && audio.soundEnabled && speechAvailable()) {
+      audio.speak(t('games.step'));
     }
   }
 
@@ -184,12 +183,6 @@ function QuizRound({ round, mode, audio, onNext }) {
       <Picture item={round.target} />
     </div>}
     {id === 'odd-one-out' && <div className="games-hint" aria-hidden="true">● ● ● <strong>◆</strong> 👈</div>}
-    {round.sequence && <div className="games-sequence" role="img" aria-label={
-      `${round.sequence.map((item) => getItemLabel(item, locale)).join(', ')} … ?`
-    }>
-      {round.sequence.map((item, i) => <Picture key={i} item={item} />)}
-      <span aria-hidden="true">❔</span>
-    </div>}
     {sorting && <>
       <div className="games-hint" aria-hidden="true">• ⟶ ●</div>
       <div className="games-size-slots" aria-hidden="true">

@@ -58,7 +58,7 @@ function App() {
           <Route path="/sound" element={<SoundSettings />} />
           <Route path="/counting" element={<Counting />} />
           <Route path="/math" element={<PictureMath />} />
-          <Route path="/clocks/:kind" element={<Clocks />} />
+          <Route path="/clocks/:kind/:direction" element={<Clocks />} />
           <Route path="/flags" element={<Flags />} />
           <Route path="/basic-words" element={<BasicWords />} />
           <Route path="/daily-scenes" element={<DailyScenes />} />

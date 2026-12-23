@@ -50,11 +50,17 @@ function tap(element) {
   act(() => element.click());
 }
 
-test('the game picker links to all six modes', () => {
+test('the game picker links to all five modes', () => {
   openGame();
   expect([...container.querySelectorAll('.games-picker a')].map((link) => link.getAttribute('href')))
-    .toEqual(['memory', 'picture-to-word', 'word-to-picture', 'odd-one-out', 'pattern', 'size']
+    .toEqual(['memory', 'picture-to-word', 'word-to-picture', 'odd-one-out', 'size']
       .map((mode) => `/games/${mode}`));
+});
+
+test('an unknown game mode shows the picker again', () => {
+  openGame('pattern');
+  expect(container.querySelector('.games-picker')).not.toBeNull();
+  expect(container.querySelector('h1').textContent).toContain('Zabawy');
 });
 
 test.each(['picture-to-word', 'word-to-picture'])('%s blocks answers when sound is off', (mode) => {
@@ -105,7 +111,8 @@ test.each(['picture-to-word', 'word-to-picture'])('%s automatically reads each r
   expect(container.textContent).toContain('Brawo!');
   tap(button('Dalej'));
   expect(container.querySelector('.feedback-status').textContent).toBe('');
-  expect(audio.speak).toHaveBeenCalledTimes(2);
+  expect(audio.speak).toHaveBeenCalledTimes(3);
+  expect(audio.speak.mock.calls[1][0]).toBe('Brawo!');
   const nextChoice = answer(buildGameRounds(mode)[1].target.labels.pl);
   expect(nextChoice.disabled).toBe(true);
   await act(async () => finish({ ok: true }));

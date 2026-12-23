@@ -33,7 +33,7 @@ import { LOCALE_META } from '../i18n/locales';
 import './Menu.css';
 import './ProgressBar.css';
 import { dailyScenes, weekScenes } from '../config/dailyScenes';
-import { CLOCK_KINDS } from '../config/clocks';
+import { CLOCK_MENU_ITEMS } from '../config/clocks';
 import { FIRST_READING_PATH, FIRST_READING_PROGRESS, readingRounds } from '../config/firstReading';
 
 function Menu() {
@@ -92,8 +92,8 @@ function Menu() {
       },
       {
         titleKey: 'menu.section.clocks',
-        items: CLOCK_KINDS.map(({ id, icon, path }) => ({
-          labelKey: `clocks.${id}.title`, icon, path, sessionOnly: true,
+        items: CLOCK_MENU_ITEMS.map(({ kind, direction, icon, path }) => ({
+          labelKey: `clocks.${kind}.${direction}.title`, icon, path, sessionOnly: true,
         })),
       },
       {

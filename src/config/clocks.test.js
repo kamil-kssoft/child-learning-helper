@@ -17,23 +17,24 @@ test.each([
   expect(getClockTimeWords(0, locale)).toBe(full);
 });
 
-test('each level produces distinct choices and supports both directions without repeating the previous target', () => {
-  expect(CLOCK_LEVELS.map(({ step }) => step)).toEqual([60, 30, 15, 5]);
-  const random = jest.spyOn(Math, 'random');
-  try {
-    CLOCK_LEVELS.forEach((level) => {
-      random.mockReturnValue(0);
-      const first = createClockRound(level);
-      expect(first.direction).toBe('clock-to-text');
-      expect(first.options[first.correctIndex]).toBe(first.target);
-      expect(new Set(first.options).size).toBe(4);
-      expect(first.options.every((time) => time >= 0 && time < 720 && time % level.step === 0)).toBe(true);
-      const second = createClockRound(level, first.target);
-      expect(second.target).not.toBe(first.target);
-      random.mockReturnValue(0.999);
-      expect(createClockRound(level).direction).toBe('text-to-clock');
-    });
-  } finally {
-    random.mockRestore();
-  }
-});
+test.each(['clock-to-text', 'text-to-clock'])(
+  'each level keeps a fixed %s direction and distinct choices without repeating the previous target',
+  (direction) => {
+    expect(CLOCK_LEVELS.map(({ step }) => step)).toEqual([60, 30, 15, 5]);
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      CLOCK_LEVELS.forEach((level) => {
+        const first = createClockRound(level, undefined, direction);
+        expect(first.direction).toBe(direction);
+        expect(first.options[first.correctIndex]).toBe(first.target);
+        expect(new Set(first.options).size).toBe(4);
+        expect(first.options.every((time) => time >= 0 && time < 720 && time % level.step === 0)).toBe(true);
+        const second = createClockRound(level, first.target, direction);
+        expect(second.direction).toBe(direction);
+        expect(second.target).not.toBe(first.target);
+      });
+    } finally {
+      jest.restoreAllMocks();
+    }
+  },
+);

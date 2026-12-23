@@ -45,15 +45,16 @@ function tap(element) {
 }
 
 test.each([
-  ['analog', 'Krótka wskazówka wskazuje 12. Długa wskazówka wskazuje 12.',
+  ['analog', 'clock-to-text', 'Krótka wskazówka wskazuje 12. Długa wskazówka wskazuje 12.',
     'Krótka wskazówka wskazuje 1. Długa wskazówka wskazuje 12.'],
-  ['digital', 'Zegar cyfrowy: 12:00', 'Zegar cyfrowy: 1:00'],
-])('the %s category is accessible from the menu and allows untimed, silent rounds without progress', (kind, firstLabel, nextLabel) => {
+  ['digital', 'clock-to-text', 'Zegar cyfrowy: 12:00', 'Zegar cyfrowy: 1:00'],
+])('the %s clock-to-text route is reachable from the menu and stays silent when sound is off', (kind, direction, firstLabel, nextLabel) => {
   jest.useFakeTimers();
   random.mockReturnValue(0);
   localStorage.setItem('soundEnabled', 'false');
   open('/menu');
-  const link = container.querySelector(`a[href="/clocks/${kind}"]`);
+  const path = `/clocks/${kind}/${direction}`;
+  const link = container.querySelector(`a[href="${path}"]`);
   expect(link.closest('.menu-section').querySelector('h2').textContent).toBe('Rozpoznawanie godzin');
   expect(link.querySelector('[role=progressbar]')).toBeNull();
   act(() => link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })));
@@ -73,25 +74,38 @@ test.each([
   expect(speakText).not.toHaveBeenCalled();
 });
 
-test('text-to-clock shows four clocks and optional TTS failure does not block choosing', async () => {
+test('text-to-clock keeps four clocks on a fixed route and optional TTS failure does not block choosing', async () => {
   jest.useFakeTimers();
-  random.mockReturnValue(0.999);
-  open('/clocks/analog');
-  tap(button('Co 5 minut'));
-  expect(button('Co 5 minut').getAttribute('aria-pressed')).toBe('true');
+  random.mockReturnValue(0);
+  localStorage.setItem('soundEnabled', 'true');
+  speakText.mockResolvedValueOnce({ ok: false, issue: 'blocked' });
+  open('/clocks/analog/text-to-clock');
   expect(container.querySelectorAll('.clock-choices svg')).toHaveLength(4);
   const time = container.querySelector('.clock-prompt strong').textContent;
-  expect(time).toBe('jedenasta pięćdziesiąt pięć');
-  expect(speakText).not.toHaveBeenCalled();
-  const answer = button('Krótka wskazówka jest między 11 a 12. Długa wskazówka wskazuje 11.');
-  expect(answer.disabled).toBe(false);
+  expect(time).toBe('dwunasta');
+  const correctLabel = 'Krótka wskazówka wskazuje 12. Długa wskazówka wskazuje 12.';
+  const choiceButtons = [...container.querySelectorAll('.clock-choices button')];
+  const correct = choiceButtons.find((element) => element.getAttribute('aria-label') === correctLabel);
+  const wrong = choiceButtons.find((element) => element.getAttribute('aria-label') !== correctLabel);
+  expect(correct.disabled).toBe(false);
+  tap(wrong);
+  expect(speakText).toHaveBeenCalledWith('Spróbuj jeszcze raz', expect.objectContaining({ lang: 'pl-PL' }));
+  expect(correct.disabled).toBe(false);
   await act(async () => button(`Posłuchaj: ${time}`).click());
   expect(speakText).toHaveBeenCalledWith(time, expect.objectContaining({ lang: 'pl-PL' }));
-  expect(answer.disabled).toBe(false);
-  tap(answer);
+  expect(choiceButtons.every((element) => !element.disabled)).toBe(true);
+  tap(correct);
   expect(container.querySelector('.feedback-status .feedback-text')?.textContent).toBe('Brawo!');
+  expect(speakText).toHaveBeenCalledWith('Brawo!', expect.objectContaining({ lang: 'pl-PL' }));
   tap(button('Dalej'));
   expect(container.querySelector('.feedback-status').textContent).toBe('');
+});
+
+test('unsupported clock routes return to the menu', () => {
+  open('/clocks/analog');
+  expect(container.querySelector('.menu-title').textContent).toBe('🌈 Zabawa w naukę');
+  open('/clocks/digital');
+  expect(container.querySelector('.menu-title').textContent).toBe('🌈 Zabawa w naukę');
 });
 
 test.each([
@@ -100,7 +114,7 @@ test.each([
 ])('the analog prompt describes the hands in %s, including across 12', (locale, label) => {
   localStorage.setItem('appLocale', locale);
   random.mockReturnValue(0);
-  open('/clocks/analog');
+  open('/clocks/analog/clock-to-text');
   const quarters = container.querySelectorAll('.clock-levels button')[2];
   tap(quarters);
   expect(container.querySelector('.clock-prompt [role=img]').getAttribute('aria-label')).toBe(label);

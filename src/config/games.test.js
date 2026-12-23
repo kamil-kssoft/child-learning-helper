@@ -10,7 +10,7 @@ test('Memory uses six different pictures, each on exactly two cards', () => {
   unique.forEach((value) => expect(values.filter((v) => v === value)).toHaveLength(2));
 });
 
-test.each(['picture-to-word', 'word-to-picture', 'odd-one-out', 'pattern', 'size'])(
+test.each(['picture-to-word', 'word-to-picture', 'odd-one-out', 'size'])(
   '%s has ten different tasks with four choices each',
   (mode) => {
     const rounds = buildGameRounds(mode);
@@ -58,16 +58,6 @@ test('odd-one-out rejects a banana as a second answer among red pictures', () =>
   } finally {
     random.mockRestore();
   }
-});
-
-test('pattern shows two full repeats and only one valid continuation', () => {
-  buildGameRounds('pattern').forEach(({ sequence, options, correctIndex }) => {
-    const [a, b] = sequence;
-    expect(a).not.toBe(b);
-    expect(sequence).toEqual([a, b, a, b]);
-    expect(options[correctIndex]).toBe(a);
-    expect(new Set(options.map(({ value }) => value)).size).toBe(4);
-  });
 });
 
 test('size ordering uses the same picture and four clearly distinct sizes', () => {

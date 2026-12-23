@@ -6,7 +6,6 @@ export const gameModes = [
   { id: 'picture-to-word', icon: '🖼️➡️🔊', needsSound: true },
   { id: 'word-to-picture', icon: '🔊➡️🖼️', needsSound: true },
   { id: 'odd-one-out', icon: '🔍' },
-  { id: 'pattern', icon: '🔁' },
   { id: 'size', icon: '•➡️●' },
 ];
 
@@ -99,11 +98,6 @@ export function buildGameRounds(mode) {
     }
 
     const others = shuffleArray(groups[target.category].filter((item) => item !== target)).slice(0, 3);
-    const round = chooseOptions(target, others);
-    if (mode === 'pattern') {
-      const [b] = others;
-      return { ...round, sequence: [target, b, target, b] };
-    }
-    return round;
+    return chooseOptions(target, others);
   });
 }

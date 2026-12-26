@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { buildGameRounds, buildMemoryDeck, gameModes } from '../config/games';
+import { buildGameRounds, buildMemoryDeck, gameModes, MEMORY_BOARDS } from '../config/games';
 import { getItemLabel } from '../config/content';
 import { useAudio } from '../hooks/useAudio';
 import { useFeedback } from '../hooks/useFeedback';
@@ -48,36 +48,56 @@ function Replay({ onReplay }) {
   </>;
 }
 
-function Memory({ audio, onReplay }) {
+function Memory({ audio }) {
+  const t = useT();
+  const [board, setBoard] = useState(MEMORY_BOARDS[0]);
+  const [round, setRound] = useState(0);
+
+  return <>
+    <div className="games-memory-sizes" role="group" aria-label={t('games.memory.board')}>
+      {MEMORY_BOARDS.map((option) => (
+        <button key={option.id} type="button" className="games-action" aria-pressed={option.id === board.id}
+          onClick={() => {
+            if (option.id === board.id) return;
+            setBoard(option);
+            setRound((value) => value + 1);
+          }}>
+          {t(`games.memory.board.${option.id}`)}
+        </button>
+      ))}
+    </div>
+    <MemoryBoard key={`${board.id}-${round}`} pairCount={board.pairs} audio={audio}
+      onReplay={() => setRound((value) => value + 1)} />
+  </>;
+}
+
+function MemoryBoard({ pairCount, audio, onReplay }) {
   const { locale, t } = useLocale();
-  const [deck] = useState(buildMemoryDeck);
+  const [deck] = useState(() => buildMemoryDeck(pairCount));
   const [matched, setMatched] = useState([]);
   const [open, setOpen] = useState([]);
-  const [feedbackKey, setFeedbackKey] = useState(0);
-  const [feedback, showFeedback] = useFeedback(feedbackKey);
+  const [feedback, showFeedback] = useFeedback();
   const done = matched.length === deck.length;
 
   function flip(index) {
     if (open.length === 0) {
-      setFeedbackKey((key) => key + 1);
       setOpen([index]);
       return;
     }
 
     const pair = [open[0], index];
     const same = deck[pair[0]] === deck[index];
-    showFeedback(same ? 'success' : 'wrong');
-    if (audio.soundEnabled && speechAvailable()) audio.speak(t(same ? 'feedback.success' : 'feedback.wrongSpeech'));
     if (same) {
-      setMatched([...matched, ...pair]);
+      const nextMatched = [...matched, ...pair];
+      setMatched(nextMatched);
       setOpen([]);
+      if (nextMatched.length === deck.length) showFeedback('success');
     } else {
       setOpen(pair);
     }
   }
 
   function hideCards() {
-    setFeedbackKey((key) => key + 1);
     setOpen([]);
   }
 
@@ -170,8 +190,8 @@ function QuizRound({ round, mode, audio, onNext }) {
     const finished = correct && (!sorting || ordered.length + 1 === round.options.length);
     setOutcome(finished ? 'success' : correct ? 'step' : 'wrong');
     if (finished || !correct) showFeedback(finished ? 'success' : 'wrong');
-    if (!needsSound && audio.soundEnabled && speechAvailable()) {
-      audio.speak(t(finished ? 'feedback.success' : correct ? 'games.step' : 'feedback.wrongSpeech'));
+    if (!needsSound && !finished && correct && audio.soundEnabled && speechAvailable()) {
+      audio.speak(t('games.step'));
     }
   }
 
@@ -184,12 +204,6 @@ function QuizRound({ round, mode, audio, onNext }) {
       <Picture item={round.target} />
     </div>}
     {id === 'odd-one-out' && <div className="games-hint" aria-hidden="true">● ● ● <strong>◆</strong> 👈</div>}
-    {round.sequence && <div className="games-sequence" role="img" aria-label={
-      `${round.sequence.map((item) => getItemLabel(item, locale)).join(', ')} … ?`
-    }>
-      {round.sequence.map((item, i) => <Picture key={i} item={item} />)}
-      <span aria-hidden="true">❔</span>
-    </div>}
     {sorting && <>
       <div className="games-hint" aria-hidden="true">• ⟶ ●</div>
       <div className="games-size-slots" aria-hidden="true">
@@ -240,7 +254,7 @@ function Game({ mode }) {
       <p role="status">🔇 {t('games.needsSound')}</p>
       <Link to="/sound" className="games-link">🔊 {t('menu.soundSettings')}</Link>
     </> : mode.id === 'memory'
-      ? <Memory key={play} audio={audio} onReplay={onReplay} />
+      ? <Memory audio={audio} />
       : <QuizGame key={play} mode={mode} audio={audio} onReplay={onReplay} />}
   </>;
 }

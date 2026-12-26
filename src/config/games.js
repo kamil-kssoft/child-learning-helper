@@ -6,7 +6,6 @@ export const gameModes = [
   { id: 'picture-to-word', icon: '🖼️➡️🔊', needsSound: true },
   { id: 'word-to-picture', icon: '🔊➡️🖼️', needsSound: true },
   { id: 'odd-one-out', icon: '🔍' },
-  { id: 'pattern', icon: '🔁' },
   { id: 'size', icon: '•➡️●' },
 ];
 
@@ -73,8 +72,13 @@ function buildOddOneOutOptions() {
 
 const oddOneOutOptions = buildOddOneOutOptions();
 
-export function buildMemoryDeck() {
-  const pictures = shuffleArray(allPictures).slice(0, 6);
+export const MEMORY_BOARDS = [
+  { id: 'small', pairs: 6 },
+  { id: 'large', pairs: 8 },
+];
+
+export function buildMemoryDeck(pairCount = MEMORY_BOARDS[0].pairs) {
+  const pictures = shuffleArray(allPictures).slice(0, pairCount);
   return shuffleArray([...pictures, ...pictures]);
 }
 
@@ -99,11 +103,6 @@ export function buildGameRounds(mode) {
     }
 
     const others = shuffleArray(groups[target.category].filter((item) => item !== target)).slice(0, 3);
-    const round = chooseOptions(target, others);
-    if (mode === 'pattern') {
-      const [b] = others;
-      return { ...round, sequence: [target, b, target, b] };
-    }
-    return round;
+    return chooseOptions(target, others);
   });
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import {
-  CLOCK_KINDS, CLOCK_LEVELS, createClockRound, formatClockTime, getClockAngles, getClockTimeWords,
+  CLOCK_MENU_ITEMS, CLOCK_LEVELS, createClockRound, formatClockTime, getClockAngles, getClockTimeWords,
 } from '../config/clocks';
 import { useAudio } from '../hooks/useAudio';
 import { useFeedback } from '../hooks/useFeedback';
@@ -33,14 +33,18 @@ function ClockFace({ kind, time }) {
   </svg>;
 }
 
-function ClockExercise({ kind }) {
+function isClockRoute(kind, direction) {
+  return CLOCK_MENU_ITEMS.some((item) => item.kind === kind && item.direction === direction);
+}
+
+function ClockExercise({ kind, direction }) {
   const { locale, t } = useLocale();
   const audio = useAudio();
   const [level, setLevel] = useState(CLOCK_LEVELS[0]);
-  const [round, setRound] = useState(() => createClockRound(CLOCK_LEVELS[0]));
+  const [round, setRound] = useState(() => createClockRound(CLOCK_LEVELS[0], undefined, direction));
   const [solved, setSolved] = useState(false);
   const [feedback, showFeedback] = useFeedback(round);
-  const fromClock = round.direction === 'clock-to-text';
+  const fromClock = direction === 'clock-to-text';
   const words = (time) => getClockTimeWords(time, locale);
   function faceLabel(time) {
     if (kind === 'digital') return t('clocks.digital.face', { time: formatClockTime(time) });
@@ -58,7 +62,7 @@ function ClockExercise({ kind }) {
 
   function startRound(nextLevel) {
     setLevel(nextLevel);
-    setRound(createClockRound(nextLevel, round.target));
+    setRound(createClockRound(nextLevel, round.target, direction));
     setSolved(false);
   }
 
@@ -79,7 +83,7 @@ function ClockExercise({ kind }) {
 
   return <main className="clocks">
     <BackButton />
-    <h1>{t(`clocks.${kind}.title`)}</h1>
+    <h1>{t(`clocks.${kind}.${direction}.title`)}</h1>
     <div className="clock-levels" role="group" aria-label={t('clocks.level')}>
       {CLOCK_LEVELS.map((option) => (
         <button key={option.id} type="button" aria-pressed={option === level} onClick={() => {
@@ -87,7 +91,7 @@ function ClockExercise({ kind }) {
         }}>{t(`clocks.level.${option.id}`)}</button>
       ))}
     </div>
-    <h2>{t(`clocks.prompt.${round.direction}`)}</h2>
+    <h2>{t(`clocks.prompt.${direction}`)}</h2>
     <div className="clock-prompt">
       {fromClock ? (
         <span role="img" aria-label={faceLabel(round.target)}><ClockFace kind={kind} time={round.target} /></span>
@@ -111,8 +115,8 @@ function ClockExercise({ kind }) {
 }
 
 export default function Clocks() {
-  const { kind } = useParams();
-  return CLOCK_KINDS.some(({ id }) => id === kind)
-    ? <ClockExercise key={kind} kind={kind} />
+  const { kind, direction } = useParams();
+  return isClockRoute(kind, direction)
+    ? <ClockExercise key={`${kind}-${direction}`} kind={kind} direction={direction} />
     : <Navigate to="/menu" replace />;
 }

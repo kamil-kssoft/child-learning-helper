@@ -7,9 +7,13 @@ export const CLOCK_LEVELS = [
   { id: 'fiveMinutes', step: 5 },
 ];
 
-export const CLOCK_KINDS = [
-  { id: 'analog', icon: '🕒', path: '/clocks/analog' },
-  { id: 'digital', icon: '🔢', path: '/clocks/digital' },
+export const CLOCK_DIRECTIONS = ['clock-to-text', 'text-to-clock'];
+
+export const CLOCK_MENU_ITEMS = [
+  { kind: 'analog', direction: 'clock-to-text', icon: '🕒➡️📝', path: '/clocks/analog/clock-to-text' },
+  { kind: 'analog', direction: 'text-to-clock', icon: '📝➡️🕒', path: '/clocks/analog/text-to-clock' },
+  { kind: 'digital', direction: 'clock-to-text', icon: '🔢➡️📝', path: '/clocks/digital/clock-to-text' },
+  { kind: 'digital', direction: 'text-to-clock', icon: '📝➡️🔢', path: '/clocks/digital/text-to-clock' },
 ];
 
 const hours = {
@@ -48,11 +52,10 @@ export function getClockTimeWords(time, locale) {
   return `${hour}${lang === 'it' ? ' e ' : ' '}${minutes[lang][minute / 5 - 1]}`;
 }
 
-export function createClockRound(level, previousTarget) {
+export function createClockRound(level, previousTarget, direction) {
   const pool = Array.from({ length: 720 / level.step }, (_, i) => i * level.step);
   const targets = pool.filter((time) => time !== previousTarget);
   const target = targets[Math.floor(Math.random() * targets.length)];
-  const direction = Math.random() < 0.5 ? 'clock-to-text' : 'text-to-clock';
   const distractors = shuffleArray(pool.filter((time) => time !== target)).slice(0, 3);
   const options = shuffleArray([target, ...distractors]);
   return { target, direction, options, correctIndex: options.indexOf(target) };

@@ -2,6 +2,30 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import Feedback from './Feedback';
 import { useFeedback } from '../hooks/useFeedback';
+import { useAudio } from '../hooks/useAudio';
+
+jest.mock('../hooks/useAudio');
+
+beforeEach(() => {
+  useAudio.mockReturnValue({ soundEnabled: false, speak: jest.fn().mockResolvedValue({ ok: true }) });
+});
+
+test('reads the overlay label when sound is enabled', () => {
+  const speak = jest.fn().mockResolvedValue({ ok: true });
+  useAudio.mockReturnValue({ soundEnabled: true, speak });
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  try {
+    act(() => root.render(<Feedback type="success" />));
+    expect(speak).toHaveBeenCalledWith('Brawo!');
+    act(() => root.render(<Feedback type="wrong" />));
+    expect(speak).toHaveBeenCalledWith('Spróbuj jeszcze raz');
+  } finally {
+    act(() => root.unmount());
+    delete global.IS_REACT_ACT_ENVIRONMENT;
+  }
+});
 
 test('shared feedback restarts on repeat and uses 800 ms for mistakes and 1200 ms for success', () => {
   jest.useFakeTimers();

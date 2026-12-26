@@ -132,11 +132,11 @@ function QuizGame({ mode, audio, onReplay }) {
       {index + 1} / {rounds.length}
     </p>
     <QuizRound key={index} round={rounds[index]} mode={mode} audio={audio}
-      onNext={() => setIndex(index + 1)} />
+      firstRound={index === 0} onNext={() => setIndex(index + 1)} />
   </>;
 }
 
-function QuizRound({ round, mode, audio, onNext }) {
+function QuizRound({ round, mode, audio, onNext, firstRound }) {
   const { locale, t } = useLocale();
   const [outcome, setOutcome] = useState('');
   const [chosen, setChosen] = useState(null);
@@ -147,10 +147,14 @@ function QuizRound({ round, mode, audio, onNext }) {
   const { speak } = audio;
   const { id, needsSound } = mode;
   const nameChoices = id === 'picture-to-word';
+  const wordToPicture = id === 'word-to-picture';
   const sorting = id === 'size';
   const done = outcome === 'success';
   const instruction = t(`games.${id}.instruction`);
-  const prompt = id === 'word-to-picture' ? `${instruction} ${getItemLabel(round.target, locale)}.` : instruction;
+  const targetLabel = getItemLabel(round.target, locale);
+  const prompt = wordToPicture
+    ? (firstRound ? `${instruction} ${targetLabel}.` : targetLabel)
+    : instruction;
   const locked = done || (needsSound && promptState !== 'ready');
 
   const listen = useCallback(async (text, isPrompt) => {
@@ -189,7 +193,9 @@ function QuizRound({ round, mode, audio, onNext }) {
     if (sorting && correct) setOrdered([...ordered, index]);
     const finished = correct && (!sorting || ordered.length + 1 === round.options.length);
     setOutcome(finished ? 'success' : correct ? 'step' : 'wrong');
-    if (finished || !correct) showFeedback(finished ? 'success' : 'wrong');
+    if (finished || !correct) {
+      showFeedback(finished ? 'success' : 'wrong', finished && wordToPicture ? onNext : undefined);
+    }
     if (!needsSound && !finished && correct && audio.soundEnabled && speechAvailable()) {
       audio.speak(t('games.step'));
     }
@@ -236,7 +242,7 @@ function QuizRound({ round, mode, audio, onNext }) {
       })}
     </div>
     {sorting && <p className="games-status" role="status">{outcome === 'step' && t('games.step')}</p>}
-    {done && <Action icon="➡️" label={t('games.next')} onClick={onNext} />}
+    {done && !wordToPicture && <Action icon="➡️" label={t('games.next')} onClick={onNext} />}
   </>;
 }
 

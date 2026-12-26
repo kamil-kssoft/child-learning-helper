@@ -7,5 +7,6 @@ Zabawa w naukę to aplikacja React dla dzieci. Menu prowadzi do kategorii nauki,
 - `Feedback` i `useFeedback` odpowiadają za wspólny komunikat wyniku. Stan rundy, przejście dalej i ewentualny zapis postępu należą do ćwiczenia.
 - Niektóre kursy zapisują ukończone pozycje przez `useLearningProgress`. Zabawy, matematyka obrazkowa i zegary nie zapisują postępu. W menu „Rozpoznawanie godzin” ma cztery wejścia: analogowy/cyfrowy × odczyt ze zegara (`clock-to-text`) lub wybór zegara (`text-to-clock`), pod trasami `/clocks/{analog|digital}/{clock-to-text|text-to-clock}`; kierunek jest stały w sesji. Poziomy zegara obejmują minuty w odstępach 60, 30, 15 i 5 minut; zegar jest 12-godzinny, a rundy losowe i bez limitu.
 - Przy włączonym dźwięku `Feedback` odczytuje etykietę sukcesu lub błędu (`feedback.success` / `feedback.wrongSpeech`); błąd TTS nie blokuje odpowiedzi ani przejścia dalej.
+- Memory ma dwie plansze: 6 par (12 kart) i 8 par (16 kart). Overlay Brawo pojawia się dopiero po odkryciu całej planszy; po pojedynczej parze nie ma etykiety Brawo ani Spróbuj jeszcze raz.
 
 Zasady projektowania kolejnych ćwiczeń opisuje [ADR 0001](adr/0001-exercise-design.md).

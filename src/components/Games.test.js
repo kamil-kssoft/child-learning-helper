@@ -43,7 +43,8 @@ function openGame(mode) {
 }
 
 function button(name) {
-  return [...container.querySelectorAll('button')].find((element) => element.getAttribute('aria-label') === name);
+  return [...container.querySelectorAll('button')].find((element) =>
+    element.getAttribute('aria-label') === name || element.textContent.trim() === name);
 }
 
 function tap(element) {
@@ -203,7 +204,7 @@ test('leaving a sound game aborts the pending prompt', async () => {
   expect(container.querySelector('.games-picker')).not.toBeNull();
 });
 
-test('Memory clears feedback when hiding cards or starting another pair without waiting', () => {
+test('Memory hides Brawo and Spróbuj after each pair and shows Brawo only after the whole board', () => {
   jest.useFakeTimers();
   openGame('memory');
   const cards = [...container.querySelectorAll('.games-memory button')];
@@ -211,16 +212,24 @@ test('Memory clears feedback when hiding cards or starting another pair without 
 
   tap(cards[0]);
   tap(cards[1]);
-  expect(feedback.textContent).toContain('Spróbuj');
+  expect(feedback.textContent).toBe('');
+  expect(container.textContent).not.toContain('Spróbuj');
   tap(button('Zakryj karty'));
   expect(feedback.textContent).toBe('');
 
   tap(cards[0]);
-  expect(feedback.textContent).toBe('');
   tap(cards[6]);
-  expect(feedback.textContent).toContain('Brawo!');
+  expect(feedback.textContent).toBe('');
+  expect(container.textContent).not.toContain('Brawo!');
   tap(cards[1]);
   expect(feedback.textContent).toBe('');
+
+  for (let i = 1; i < 6; i += 1) {
+    tap(cards[i]);
+    tap(cards[i + 6]);
+    if (i < 5) expect(feedback.textContent).toBe('');
+  }
+  expect(feedback.textContent).toContain('Brawo!');
 });
 
 test('Memory allows a missed pair to be turned back over and a finished board to be replayed', () => {
@@ -229,7 +238,7 @@ test('Memory allows a missed pair to be turned back over and a finished board to
   expect(cards).toHaveLength(12);
   tap(cards[0]);
   tap(cards[1]);
-  expect(container.querySelector('[role=status]').textContent).toContain('Spróbuj');
+  expect(container.querySelector('.feedback-status').textContent).toBe('');
   tap(button('Zakryj karty'));
   expect(cards[0].textContent).toBe('❔');
 
@@ -237,10 +246,33 @@ test('Memory allows a missed pair to be turned back over and a finished board to
     tap(cards[i]);
     tap(cards[i + 6]);
   }
+  expect(container.querySelector('.feedback-status').textContent).toContain('Brawo!');
   tap(button('Zagraj jeszcze raz'));
   expect([...container.querySelectorAll('.games-memory button')].map((card) => card.textContent))
     .toEqual(Array(12).fill('❔'));
   expect(audio.speak).not.toHaveBeenCalled();
+});
+
+test('Memory can switch to a larger board and starts a fresh game', () => {
+  openGame('memory');
+  expect(container.querySelectorAll('.games-memory button')).toHaveLength(12);
+  expect(button('Mniejsza plansza').getAttribute('aria-pressed')).toBe('true');
+
+  tap([...container.querySelectorAll('.games-memory button')][0]);
+  tap(button('Większa plansza'));
+  const cards = [...container.querySelectorAll('.games-memory button')];
+  expect(cards).toHaveLength(16);
+  expect(cards.map((card) => card.textContent)).toEqual(Array(16).fill('❔'));
+  expect(button('Większa plansza').getAttribute('aria-pressed')).toBe('true');
+
+  for (let i = 0; i < 8; i += 1) {
+    tap(cards[i]);
+    tap(cards[i + 8]);
+  }
+  expect(container.querySelector('.feedback-status').textContent).toContain('Brawo!');
+  tap(button('Zagraj jeszcze raz'));
+  expect([...container.querySelectorAll('.games-memory button')]).toHaveLength(16);
+  expect(button('Większa plansza').getAttribute('aria-pressed')).toBe('true');
 });
 
 test('ten silent tasks allow retries and replay without updating category progress', () => {

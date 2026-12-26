@@ -1,12 +1,16 @@
 import { getItemLabel } from './content';
 import { buildMemoryDeck, buildGameRounds } from './games';
 
-test('Memory uses six different pictures, each on exactly two cards', () => {
-  const deck = buildMemoryDeck();
-  expect(deck).toHaveLength(12);
+test.each([
+  [undefined, 6],
+  [6, 6],
+  [8, 8],
+])('Memory uses %s pairs as %s different pictures, each on exactly two cards', (pairCount, pairs) => {
+  const deck = pairCount === undefined ? buildMemoryDeck() : buildMemoryDeck(pairCount);
+  expect(deck).toHaveLength(pairs * 2);
   const values = deck.map((item) => item.value);
   const unique = new Set(values);
-  expect(unique.size).toBe(6);
+  expect(unique.size).toBe(pairs);
   unique.forEach((value) => expect(values.filter((v) => v === value)).toHaveLength(2));
 });
 

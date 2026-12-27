@@ -56,8 +56,9 @@ it('allows retry without advancing, saves only correct taps, and resumes on retu
   jest.useFakeTimers();
   setSoundEnabled(false);
   mount();
-  expect(container.textContent).toContain('A a');
-  tap('▶️ Zagraj');
+  expect(container.textContent).not.toContain('Zagraj');
+  expect(container.textContent).toContain('Wybierz pierwszą literę.');
+  expect(container.querySelector('.reading-card').textContent).toContain('ananas');
   tap('O');
   expect(container.querySelector('[role=status]').textContent).toContain('Spróbuj jeszcze raz!');
   expect(getCompletedCount(FIRST_READING_PROGRESS)).toBe(0);
@@ -69,20 +70,20 @@ it('allows retry without advancing, saves only correct taps, and resumes on retu
   expect(container.textContent).not.toContain('Dalej');
   act(() => jest.advanceTimersByTime(1200));
   expect(container.querySelector('.feedback-status').textContent).toBe('');
-  expect(container.textContent).toContain('O o');
+  expect(container.textContent).toContain('oko');
   expect(speakText).not.toHaveBeenCalled();
 
   act(() => root.unmount());
   mount();
-  expect(container.textContent).toContain('O o');
+  expect(container.textContent).toContain('oko');
+  expect(container.textContent).toContain('Wybierz pierwszą literę.');
 });
 
 it('announces and replays Polish cues for a letter and a syllable', () => {
   setAudioUnlocked(true);
   const lastSpeech = () => speakText.mock.calls[speakText.mock.calls.length - 1];
   mount();
-  expect(lastSpeech()).toEqual(['Posłuchaj. a. ananas.', expect.objectContaining({ lang: 'pl-PL' })]);
-  tap('▶️ Zagraj');
+  expect(lastSpeech()).toEqual(['Wybierz pierwszą literę. ananas.', expect.objectContaining({ lang: 'pl-PL' })]);
   tap('🔊 Posłuchaj');
   expect(lastSpeech()[0]).toBe('Wybierz pierwszą literę. ananas.');
 
@@ -91,8 +92,6 @@ it('announces and replays Polish cues for a letter and a syllable', () => {
     if (kind === 'letter') markItemComplete(FIRST_READING_PROGRESS, id);
   }
   mount();
-  expect(lastSpeech()[0]).toBe('Posłuchaj. ma.');
-  tap('▶️ Zagraj');
   expect(lastSpeech()[0]).toBe('Wybierz sylabę. ma.');
   tap('ma');
   expect(loadProgress()[FIRST_READING_PROGRESS]).toContain('syllable:ma');
@@ -103,8 +102,9 @@ it('can be replayed after completion without resetting stored progress', () => {
   for (const { id } of readingRounds) markItemComplete(FIRST_READING_PROGRESS, id);
   mount();
   expect(container.textContent).toContain('Wszystkie zadania ukończone');
-  tap('🔁 Zagraj jeszcze raz');
-  expect(container.textContent).toContain('A a');
+  tap('Zagraj jeszcze raz');
+  expect(container.textContent).toContain('Wybierz pierwszą literę.');
+  expect(container.textContent).toContain('ananas');
   expect(getCompletedCount(FIRST_READING_PROGRESS)).toBe(readingRounds.length);
 });
 
@@ -118,7 +118,7 @@ it.each([
     markItemComplete(FIRST_READING_PROGRESS, round.id);
   }
   mount();
-  await act(async () => tap('▶️ Zagraj'));
+  await act(async () => {});
   expect(container.querySelector('.reading-card').textContent).toBe(cue);
 
   const alert = container.querySelector('[role=alert]');
@@ -143,13 +143,11 @@ it.each([
   for (const round of readingRounds.slice(0, readingRounds.findIndex((round) => round.id === id))) {
     markItemComplete(FIRST_READING_PROGRESS, round.id);
   }
-  await act(async () => mount());
-
   let failCue;
   speakText.mockImplementationOnce(() => new Promise((resolve) => {
     failCue = () => resolve({ ok: false, issue: ISSUE_BLOCKED });
   }));
-  tap('▶️ Zagraj');
+  await act(async () => mount());
   const textCue = () => container.querySelector('.reading-card').textContent;
   expect(textCue()).toBe('');
 
@@ -221,8 +219,7 @@ it('links the Polish course alongside both A–Z exercises and shows their indep
   };
   expectProgress(courseLink(), 0, readingRounds.length);
   act(() => courseLink().click());
-  expect(container.textContent).toContain('A a');
-  tap('▶️ Zagraj');
+  expect(container.textContent).toContain('Wybierz pierwszą literę.');
   tap('A');
   act(() => container.querySelector('a[href="/menu"]').click());
 

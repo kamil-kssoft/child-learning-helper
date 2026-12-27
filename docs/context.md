@@ -1,6 +1,6 @@
 # Kontekst projektu
 
-Zabawa w naukę to aplikacja React dla dzieci. Menu prowadzi do kategorii nauki, quizów i zabaw. Interfejs wspiera polski, angielski i włoski; kurs pierwszego czytania jest celowo polski.
+Zabawa w naukę to aplikacja React dla dzieci. Menu prowadzi do kategorii nauki, quizów i zabaw. Interfejs wspiera polski, angielski i włoski; kurs pierwszego czytania jest celowo polski i od razu pokazuje rundę quizu: wybór litery, sylaby albo wyrazu.
 
 - Trasy są rejestrowane w `src/App.js`, kategorie w `src/components/Menu.js`, a treści i generatory rund w `src/config/`.
 - Teksty interfejsu znajdują się w `src/i18n/ui/`. `LocaleProvider` udostępnia język i tłumaczenia; `useAudio` uwzględnia język głosu i ustawienia odsłuchu.

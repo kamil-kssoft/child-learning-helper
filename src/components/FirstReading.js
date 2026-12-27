@@ -12,8 +12,12 @@ import { useLocale, useT } from '../i18n/LocaleContext';
 import { loadProgress } from '../utils/learningProgress';
 import BackButton from './BackButton';
 import Feedback from './Feedback';
+import ListenButton from './ListenButton';
 import ProgressBar from './ProgressBar';
+import SessionComplete from './SessionComplete';
 import SoundPermissionMessage from './SoundPermissionMessage';
+import SoundUnlockBanner from './SoundUnlockBanner';
+import './ListenButton.css';
 import './FirstReading.css';
 
 function Picture({ round }) {
@@ -27,7 +31,6 @@ function ReadingCourse() {
   const [index, setIndex] = useState(() =>
     getFirstUnfinishedRound(loadProgress()[FIRST_READING_PROGRESS] || [])
   );
-  const [quiz, setQuiz] = useState(false);
   const [selection, setSelection] = useState(null);
   const [feedback, showFeedback] = useFeedback(index);
   const [unlocking, setUnlocking] = useState(false);
@@ -35,16 +38,12 @@ function ReadingCourse() {
   const speechRequest = useRef(null);
   const { speak, soundEnabled, audioUnlocked, unlockAudio, permissionIssue, clearPermissionIssue } = useAudio();
   const round = readingRounds[index];
-  const listen = t('reading.listen');
-  const instruction = !round
-    ? t('reading.done')
-    : quiz ? t(`reading.${round.mode || round.kind}`) : `${listen}.`;
-  const cueSpeech = round && (quiz
-    ? (round.mode === 'initial' ? round.word : round.mode === 'case' ? '' : round.speech)
-    : [round.speech, round.word].filter(Boolean).join('. '));
+  const instruction = round ? t(`reading.${round.mode || round.kind}`) : t('reading.done');
+  const cueSpeech = round && (round.mode === 'initial' ? round.word : round.mode === 'case' ? '' : round.speech);
   const prompt = cueSpeech ? `${instruction} ${cueSpeech}.` : instruction;
   const hasAudio = soundEnabled && audioUnlocked;
   const showTextCue = !hasAudio || cueFailed;
+  const needsUnlock = soundEnabled && !audioUnlocked;
 
   const speakReading = useCallback(async (text, isCue = false) => {
     const previous = speechRequest.current;
@@ -64,12 +63,16 @@ function ReadingCourse() {
   }, [speak]);
 
   useEffect(() => {
-    if (hasAudio) speakReading(prompt, true);
+    setCueFailed(false);
+  }, [index]);
+
+  useEffect(() => {
+    if (round && hasAudio) speakReading(prompt, true);
     return () => {
       speechRequest.current?.controller.abort();
       speechRequest.current = null;
     };
-  }, [hasAudio, prompt, speakReading]);
+  }, [round, hasAudio, prompt, speakReading]);
 
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
@@ -80,18 +83,18 @@ function ReadingCourse() {
   }
 
   function choose(choice) {
+    if (!round || selection?.correct) return;
     const correct = choice === round.answer;
     if (correct) markComplete(FIRST_READING_PROGRESS, round.id);
     setSelection({ correct, choice });
     showFeedback(correct ? 'success' : 'wrong', correct
       ? () => goTo(index + 1 < readingRounds.length ? index + 1 : -1)
       : undefined);
-    if (hasAudio) speakReading(t(correct ? 'feedback.success' : 'feedback.wrongSpeech'));
+    if (soundEnabled) speakReading(t(correct ? 'feedback.success' : 'feedback.wrongSpeech'));
   }
 
   function goTo(nextIndex) {
     setIndex(nextIndex);
-    setQuiz(false);
     setSelection(null);
   }
 
@@ -105,32 +108,20 @@ function ReadingCourse() {
         max={readingRounds.length}
         label={t('progress.category', { completed, total: readingRounds.length })}
       />
-      {soundEnabled && !audioUnlocked && (
-        <button type="button" disabled={unlocking} onClick={enableAudio}>
-          🔊 {t(unlocking ? 'unlock.loading' : 'unlock.aria')}
-        </button>
+      {needsUnlock && (
+        <SoundUnlockBanner onUnlock={enableAudio} isUnlocking={unlocking} />
       )}
-      {soundEnabled && permissionIssue && (
+      {soundEnabled && permissionIssue && !needsUnlock && (
         <SoundPermissionMessage issue={permissionIssue} onDismiss={clearPermissionIssue} />
       )}
-      <p>{instruction}</p>
-      {soundEnabled && (
-        <button type="button" onClick={() => speakReading(prompt, true)}>🔊 {listen}</button>
-      )}
       {!round ? (
-        <div className="reading-choices">
-          <button type="button" onClick={() => goTo(0)}>🔁 {t('reading.repeat')}</button>
-        </div>
-      ) : !quiz ? (
-        <>
-          <div className="reading-card">
-            <strong>{round.kind === 'letter' ? `${round.upper} ${round.lower}` : round.display}</strong>
-            {round.picture && <><Picture round={round} /><span>{round.word}</span></>}
-          </div>
-          <button type="button" onClick={() => setQuiz(true)}>▶️ {t('reading.try')}</button>
-        </>
+        <SessionComplete onReplay={() => goTo(0)} message={t('reading.done')} />
       ) : (
         <>
+          <p>{instruction}</p>
+          {soundEnabled && (
+            <ListenButton onClick={() => speakReading(prompt, true)} />
+          )}
           <div className="reading-card">
             {round.mode === 'initial' && <Picture round={round} />}
             {round.mode === 'case' && <strong>{round.upper}</strong>}

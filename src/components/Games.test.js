@@ -92,38 +92,76 @@ test.each(['picture-to-word', 'word-to-picture'])('%s keeps answers locked after
   expect(answer.disabled).toBe(false);
 });
 
-test('picture-to-word automatically reads each round and waits for completion', async () => {
-  jest.useFakeTimers();
-  audio.soundEnabled = true;
-  window.speechSynthesis = {};
-  window.SpeechSynthesisUtterance = function Utterance() {};
-  let finish;
-  const pending = () => new Promise((resolve) => { finish = resolve; });
-  audio.speak.mockImplementation(pending);
-  openGame('picture-to-word');
-  const answer = (label) => button(`Wybieram: ${label}`);
-  expect(audio.speak).toHaveBeenCalledTimes(1);
-  expect(answer('kaczuszka').disabled).toBe(true);
-  expect(audio.speak.mock.calls[0][1].requireCompletion).toBe(true);
-  await act(async () => finish({ ok: true }));
-  expect(answer('kaczuszka').disabled).toBe(false);
-  tap(answer('kaczuszka'));
-  expect(container.textContent).toContain('Brawo!');
-  tap(button('Dalej'));
-  expect(container.querySelector('.feedback-status').textContent).toBe('');
-  expect(audio.speak).toHaveBeenCalledTimes(3);
-  expect(audio.speak.mock.calls[1][0]).toBe('Brawo!');
-  const nextChoice = answer(buildGameRounds('picture-to-word')[1].target.labels.pl);
-  expect(nextChoice.disabled).toBe(true);
-  await act(async () => finish({ ok: true }));
-  expect(nextChoice.disabled).toBe(false);
-});
-
 function enableGameSpeech() {
   audio.soundEnabled = true;
   window.speechSynthesis = {};
   window.SpeechSynthesisUtterance = function Utterance() {};
 }
+
+test('picture-to-word reads the instruction on entry and skips it after the next round', async () => {
+  jest.useFakeTimers();
+  enableGameSpeech();
+  let finish;
+  audio.speak.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+  openGame('picture-to-word');
+  const rounds = buildGameRounds('picture-to-word');
+  const firstWord = rounds[0].target.labels.pl;
+  const secondWord = rounds[1].target.labels.pl;
+  const answer = (label) => button(`Wybieram: ${label}`);
+  expect(audio.speak.mock.calls[0][0]).toBe('Spójrz na obrazek i wybierz pasujące słowo.');
+  expect(answer(firstWord).disabled).toBe(true);
+  expect(audio.speak.mock.calls[0][1].requireCompletion).toBe(true);
+  await act(async () => finish({ ok: true }));
+  expect(answer(firstWord).disabled).toBe(false);
+  tap(answer(firstWord));
+  expect(container.textContent).toContain('Brawo!');
+  expect(button('Dalej')).toBeUndefined();
+  expect(container.textContent).toContain('1 / 10');
+  await act(async () => jest.advanceTimersByTime(1199));
+  expect(container.textContent).toContain('1 / 10');
+  await act(async () => jest.advanceTimersByTime(1));
+  expect(container.textContent).toContain('2 / 10');
+  expect(audio.speak.mock.calls.map(([text]) => text)).toEqual([
+    'Spójrz na obrazek i wybierz pasujące słowo.',
+    'Brawo!',
+  ]);
+  expect(answer(secondWord).disabled).toBe(false);
+  await act(async () => button('Posłuchaj').click());
+  expect(audio.speak.mock.calls.at(-1)[0]).toBe('Spójrz na obrazek i wybierz pasujące słowo.');
+});
+
+test('picture-to-word keeps a wrong answer on the same round and still advances after a later success', async () => {
+  jest.useFakeTimers();
+  enableGameSpeech();
+  await act(async () => openGame('picture-to-word'));
+  const rounds = buildGameRounds('picture-to-word');
+  const first = rounds[0];
+  const wrong = first.options.find((item) => item !== first.target);
+  tap(button(`Wybieram: ${wrong.labels.pl}`));
+  expect(container.textContent).toContain('Spróbuj');
+  expect(container.textContent).toContain('1 / 10');
+  expect(button('Dalej')).toBeUndefined();
+  await act(async () => jest.advanceTimersByTime(800));
+  tap(button(`Wybieram: ${first.target.labels.pl}`));
+  expect(container.textContent).toContain('Brawo!');
+  await act(async () => jest.advanceTimersByTime(1200));
+  expect(container.textContent).toContain('2 / 10');
+});
+
+test('picture-to-word reads the instruction again after replaying the game', async () => {
+  jest.useFakeTimers();
+  enableGameSpeech();
+  await act(async () => openGame('picture-to-word'));
+  for (const { target } of buildGameRounds('picture-to-word')) {
+    await act(async () => {});
+    tap(button(`Wybieram: ${target.labels.pl}`));
+    await act(async () => jest.advanceTimersByTime(1200));
+  }
+  expect(container.textContent).toContain('Koniec zabawy.');
+  tap(button('Zagraj jeszcze raz'));
+  await act(async () => {});
+  expect(audio.speak.mock.calls.at(-1)[0]).toBe('Spójrz na obrazek i wybierz pasujące słowo.');
+});
 
 test('word-to-picture reads the tap instruction on entry and only the word after the next round', async () => {
   jest.useFakeTimers();

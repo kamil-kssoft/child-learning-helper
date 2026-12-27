@@ -141,20 +141,22 @@ function QuizRound({ round, mode, audio, onNext, firstRound }) {
   const [outcome, setOutcome] = useState('');
   const [chosen, setChosen] = useState(null);
   const [ordered, setOrdered] = useState([]);
-  const [promptState, setPromptState] = useState('pending');
+  const skipSpokenPrompt = mode.id === 'picture-to-word' && !firstRound;
+  const [promptState, setPromptState] = useState(() => (skipSpokenPrompt ? 'ready' : 'pending'));
   const [feedback, showFeedback] = useFeedback();
   const speechRequest = useRef(null);
   const { speak } = audio;
   const { id, needsSound } = mode;
   const nameChoices = id === 'picture-to-word';
   const wordToPicture = id === 'word-to-picture';
+  const autoAdvance = nameChoices || wordToPicture;
   const sorting = id === 'size';
   const done = outcome === 'success';
   const instruction = t(`games.${id}.instruction`);
   const targetLabel = getItemLabel(round.target, locale);
   const prompt = wordToPicture
     ? (firstRound ? `${instruction} ${targetLabel}.` : targetLabel)
-    : instruction;
+    : (nameChoices && !firstRound ? '' : instruction);
   const locked = done || (needsSound && promptState !== 'ready');
 
   const listen = useCallback(async (text, isPrompt) => {
@@ -176,6 +178,10 @@ function QuizRound({ round, mode, audio, onNext, firstRound }) {
 
   useEffect(() => {
     if (!needsSound) return;
+    if (!prompt) {
+      setPromptState('ready');
+      return;
+    }
     listen(prompt, true);
     return () => {
       if (!speechRequest.current) return;
@@ -194,7 +200,7 @@ function QuizRound({ round, mode, audio, onNext, firstRound }) {
     const finished = correct && (!sorting || ordered.length + 1 === round.options.length);
     setOutcome(finished ? 'success' : correct ? 'step' : 'wrong');
     if (finished || !correct) {
-      showFeedback(finished ? 'success' : 'wrong', finished && wordToPicture ? onNext : undefined);
+      showFeedback(finished ? 'success' : 'wrong', finished && autoAdvance ? onNext : undefined);
     }
     if (!needsSound && !finished && correct && audio.soundEnabled && speechAvailable()) {
       audio.speak(t('games.step'));
@@ -204,7 +210,7 @@ function QuizRound({ round, mode, audio, onNext, firstRound }) {
   return <>
     <Feedback type={feedback} />
     <GameInstruction text={instruction} audio={audio}
-      busy={needsSound && promptState === 'pending'} onListen={needsSound ? () => listen(prompt, true) : undefined} />
+      busy={needsSound && promptState === 'pending'} onListen={needsSound ? () => listen(prompt || instruction, true) : undefined} />
     {needsSound && promptState === 'failed' && <SoundPermissionMessage issue={audio.permissionIssue || ISSUE_BLOCKED} />}
     {nameChoices && <div className="games-prompt-picture" role="img" aria-label={getItemLabel(round.target, locale)}>
       <Picture item={round.target} />
@@ -242,7 +248,7 @@ function QuizRound({ round, mode, audio, onNext, firstRound }) {
       })}
     </div>
     {sorting && <p className="games-status" role="status">{outcome === 'step' && t('games.step')}</p>}
-    {done && !wordToPicture && <Action icon="➡️" label={t('games.next')} onClick={onNext} />}
+    {done && !autoAdvance && <Action icon="➡️" label={t('games.next')} onClick={onNext} />}
   </>;
 }
 

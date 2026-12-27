@@ -2,6 +2,8 @@
 
 **Status:** zaakceptowany
 
+**Powiązane:** [ADR 0002](0002-exercise-session-flow.md) opisuje wspólny przebieg sesji. [ADR 0003](0003-menu-learn-quiz-settings.md) opisuje ustawienia nauki i quizu z menu.
+
 ## Kontekst
 
 Dodatkowe kliknięcia i różne komunikaty wyniku utrudniały dzieciom przechodzenie między ćwiczeniami. Potrzebny jest wspólny wzorzec, który nie narzuca jednej mechaniki wszystkim kategoriom.
@@ -17,4 +19,4 @@ Dodatkowe kliknięcia i różne komunikaty wyniku utrudniały dzieciom przechodz
 
 ## Konsekwencje
 
-Ćwiczenia współdzielą prezentację komunikatów i zasady odtwarzania, lecz zachowują własne reguły rund i postępu. Blokada audio pozostaje wyjątkiem dla zabaw, które bez niego tracą sens.
+Ćwiczenia współdzielą prezentację komunikatów i zasady odtwarzania, lecz zachowują własne reguły rund i postępu. Blokada audio pozostaje wyjątkiem dla zabaw, które bez niego tracą sens. Przebieg sesji i ustawienia menu dla kolejnych gier opisują ADR 0002 i ADR 0003.

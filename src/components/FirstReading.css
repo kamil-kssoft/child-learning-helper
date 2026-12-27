@@ -33,6 +33,14 @@
   font-size: 1.25rem;
 }
 
+.first-reading button.reading-learn-card {
+  width: min(100%, 22rem);
+  margin-left: auto;
+  margin-right: auto;
+  padding: 1rem;
+  background: #f7f8fc;
+}
+
 .reading-card strong,
 .reading-picture {
   font-size: clamp(2.5rem, 11vw, 4.5rem);

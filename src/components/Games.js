@@ -186,7 +186,7 @@ function QuizRound({ round, mode, audio, onNext, firstRound }) {
 
   useEffect(() => {
     if (!needsSound) {
-      if (soundEnabled && audioUnlocked) speak(instruction);
+      if (soundEnabled && audioUnlocked && firstRound) speak(instruction);
       return undefined;
     }
     if (!prompt) {
@@ -200,7 +200,7 @@ function QuizRound({ round, mode, audio, onNext, firstRound }) {
       speechRequest.current = null;
       window.speechSynthesis?.cancel?.();
     };
-  }, [listen, needsSound, prompt, instruction, speak, soundEnabled, audioUnlocked]);
+  }, [listen, needsSound, prompt, instruction, speak, soundEnabled, audioUnlocked, firstRound]);
 
   function choose(index) {
     setChosen(index);

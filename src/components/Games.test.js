@@ -411,6 +411,65 @@ test('ten silent tasks allow retries and replay without updating category progre
   expect(audio.speak).not.toHaveBeenCalled();
 });
 
+test('odd-one-out reads the instruction on entry and skips it after the next round', async () => {
+  jest.useFakeTimers();
+  enableGameSpeech();
+  audio.audioUnlocked = true;
+  await act(async () => openGame('odd-one-out'));
+  const rounds = buildGameRounds('odd-one-out');
+  expect(audio.speak.mock.calls[0][0]).toBe('Wskaż obrazek, który nie pasuje do reszty.');
+  tap(button(rounds[0].target.labels.pl));
+  expect(container.textContent).toContain('Brawo!');
+  expect(button('Dalej')).toBeUndefined();
+  expect(container.textContent).toContain('1 / 10');
+  await act(async () => jest.advanceTimersByTime(1200));
+  expect(container.textContent).toContain('2 / 10');
+  expect(audio.speak.mock.calls.map(([text]) => text)).toEqual([
+    'Wskaż obrazek, który nie pasuje do reszty.',
+    'Brawo!',
+  ]);
+  await act(async () => button('Posłuchaj').click());
+  expect(audio.speak.mock.calls.at(-1)[0]).toBe('Wskaż obrazek, który nie pasuje do reszty.');
+});
+
+test('odd-one-out keeps a wrong answer on the same round and still advances after a later success', async () => {
+  jest.useFakeTimers();
+  enableGameSpeech();
+  audio.audioUnlocked = true;
+  await act(async () => openGame('odd-one-out'));
+  const first = buildGameRounds('odd-one-out')[0];
+  const wrong = first.options.find((item) => item !== first.target);
+  tap(button(wrong.labels.pl));
+  expect(container.textContent).toContain('Spróbuj');
+  expect(container.textContent).toContain('1 / 10');
+  expect(button('Dalej')).toBeUndefined();
+  await act(async () => jest.advanceTimersByTime(800));
+  tap(button(first.target.labels.pl));
+  expect(container.textContent).toContain('Brawo!');
+  await act(async () => jest.advanceTimersByTime(1200));
+  expect(container.textContent).toContain('2 / 10');
+  expect(audio.speak.mock.calls.map(([text]) => text)).toEqual([
+    'Wskaż obrazek, który nie pasuje do reszty.',
+    'Spróbuj jeszcze raz',
+    'Brawo!',
+  ]);
+});
+
+test('odd-one-out reads the instruction again after replaying the game', async () => {
+  jest.useFakeTimers();
+  enableGameSpeech();
+  audio.audioUnlocked = true;
+  await act(async () => openGame('odd-one-out'));
+  for (const { target } of buildGameRounds('odd-one-out')) {
+    tap(button(target.labels.pl));
+    await act(async () => jest.advanceTimersByTime(1200));
+  }
+  expect(container.textContent).toContain('Koniec zabawy.');
+  tap(button('Zagraj jeszcze raz'));
+  await act(async () => {});
+  expect(audio.speak.mock.calls.at(-1)[0]).toBe('Wskaż obrazek, który nie pasuje do reszty.');
+});
+
 test('size ordering only accepts the smallest remaining picture at each step', () => {
   jest.useFakeTimers();
   openGame('size');
@@ -424,4 +483,72 @@ test('size ordering only accepts the smallest remaining picture at each step', (
   });
   act(() => jest.advanceTimersByTime(1200));
   expect(container.textContent).toContain('2 / 10');
+});
+
+function solveSizeRound(label) {
+  [30, 50, 75, 100].forEach((size) => tap(button(`${label}, rozmiar ${size}%`)));
+}
+
+test('size reads the instruction on entry and skips it after the next round', async () => {
+  jest.useFakeTimers();
+  enableGameSpeech();
+  audio.audioUnlocked = true;
+  await act(async () => openGame('size'));
+  const rounds = buildGameRounds('size');
+  expect(audio.speak.mock.calls[0][0]).toBe('Dotykaj obrazków od najmniejszego do największego.');
+  solveSizeRound(rounds[0].target.labels.pl);
+  expect(container.textContent).toContain('Brawo!');
+  expect(button('Dalej')).toBeUndefined();
+  expect(container.textContent).toContain('1 / 10');
+  await act(async () => jest.advanceTimersByTime(1200));
+  expect(container.textContent).toContain('2 / 10');
+  expect(audio.speak.mock.calls.map(([text]) => text)).toEqual([
+    'Dotykaj obrazków od najmniejszego do największego.',
+    'Dobrze, wybierz następny.',
+    'Dobrze, wybierz następny.',
+    'Dobrze, wybierz następny.',
+    'Brawo!',
+  ]);
+  await act(async () => button('Posłuchaj').click());
+  expect(audio.speak.mock.calls.at(-1)[0]).toBe('Dotykaj obrazków od najmniejszego do największego.');
+});
+
+test('size keeps a wrong answer on the same round and still advances after a later success', async () => {
+  jest.useFakeTimers();
+  enableGameSpeech();
+  audio.audioUnlocked = true;
+  await act(async () => openGame('size'));
+  const first = buildGameRounds('size')[0];
+  tap(button(`${first.target.labels.pl}, rozmiar 100%`));
+  expect(container.textContent).toContain('Spróbuj');
+  expect(container.textContent).toContain('1 / 10');
+  expect(button('Dalej')).toBeUndefined();
+  await act(async () => jest.advanceTimersByTime(800));
+  solveSizeRound(first.target.labels.pl);
+  expect(container.textContent).toContain('Brawo!');
+  await act(async () => jest.advanceTimersByTime(1200));
+  expect(container.textContent).toContain('2 / 10');
+  expect(audio.speak.mock.calls.map(([text]) => text)).toEqual([
+    'Dotykaj obrazków od najmniejszego do największego.',
+    'Spróbuj jeszcze raz',
+    'Dobrze, wybierz następny.',
+    'Dobrze, wybierz następny.',
+    'Dobrze, wybierz następny.',
+    'Brawo!',
+  ]);
+});
+
+test('size reads the instruction again after replaying the game', async () => {
+  jest.useFakeTimers();
+  enableGameSpeech();
+  audio.audioUnlocked = true;
+  await act(async () => openGame('size'));
+  for (const { target } of buildGameRounds('size')) {
+    solveSizeRound(target.labels.pl);
+    await act(async () => jest.advanceTimersByTime(1200));
+  }
+  expect(container.textContent).toContain('Koniec zabawy.');
+  tap(button('Zagraj jeszcze raz'));
+  await act(async () => {});
+  expect(audio.speak.mock.calls.at(-1)[0]).toBe('Dotykaj obrazków od najmniejszego do największego.');
 });

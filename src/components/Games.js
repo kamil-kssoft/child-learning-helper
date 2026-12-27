@@ -186,8 +186,7 @@ function QuizRound({ round, mode, audio, onNext, firstRound }) {
 
   useEffect(() => {
     if (!needsSound) {
-      const skipOddOneOutRepeat = id === 'odd-one-out' && !firstRound;
-      if (soundEnabled && audioUnlocked && !skipOddOneOutRepeat) speak(instruction);
+      if (soundEnabled && audioUnlocked && firstRound) speak(instruction);
       return undefined;
     }
     if (!prompt) {
@@ -201,7 +200,7 @@ function QuizRound({ round, mode, audio, onNext, firstRound }) {
       speechRequest.current = null;
       window.speechSynthesis?.cancel?.();
     };
-  }, [listen, needsSound, prompt, instruction, speak, soundEnabled, audioUnlocked, id, firstRound]);
+  }, [listen, needsSound, prompt, instruction, speak, soundEnabled, audioUnlocked, firstRound]);
 
   function choose(index) {
     setChosen(index);

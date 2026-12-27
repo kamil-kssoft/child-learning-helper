@@ -66,7 +66,8 @@ it('allows retry without advancing, saves only correct taps, and resumes on retu
   expect(container.querySelector('[role=status]').textContent).toContain('Brawo!');
   expect(loadProgress()[FIRST_READING_PROGRESS]).toEqual(['letter:A']);
   expect(container.querySelector('[role=progressbar]').getAttribute('aria-valuenow')).toBe('1');
-  tap('➡️ Dalej');
+  expect(container.textContent).not.toContain('Dalej');
+  act(() => jest.advanceTimersByTime(1200));
   expect(container.querySelector('.feedback-status').textContent).toBe('');
   expect(container.textContent).toContain('O o');
   expect(speakText).not.toHaveBeenCalled();

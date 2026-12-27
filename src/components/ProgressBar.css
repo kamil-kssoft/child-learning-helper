@@ -40,24 +40,12 @@
 }
 
 .progress-bar-wrapper.session-progress {
-  position: fixed;
-  top: 4.5rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 85;
   width: min(92vw, 360px);
   padding: 0 0.5rem;
+  margin: 0.35rem 0 0.5rem;
 }
 
 .progress-bar-wrapper.session-progress .progress-bar-label {
   color: #555;
   font-weight: 600;
-}
-
-.progress-bar-wrapper.session-progress-below-prompt {
-  top: 8.5rem;
-}
-
-.progress-bar-wrapper.session-progress-below-alert {
-  top: 13.5rem;
 }

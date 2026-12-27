@@ -44,6 +44,7 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   random.mockRestore();
+  jest.useRealTimers();
 });
 
 function button(name) {
@@ -60,30 +61,36 @@ async function click(element) {
   });
 }
 
-const next = () => click(button('Dalej'));
+const next = async () => {
+  await act(async () => {
+    jest.advanceTimersByTime(1200);
+  });
+};
 const status = () => container.querySelector('.math-completed').textContent;
 const feedback = () => container.querySelector('.feedback-status').textContent;
 
 test('the Maths tile leads to touch rounds, supports retry, and keeps progress only until leaving', async () => {
+  jest.useFakeTimers();
   await act(async () => root.render(<App />));
   const tile = container.querySelector('a[href="/math"]');
   expect(tile.textContent).toContain('Matematyka');
   expect(tile.previousElementSibling.getAttribute('href')).toBe('/counting?a=1&count=1&randomize=0');
   expect(tile.querySelector('[role="progressbar"]')).toBeNull();
   await click(tile);
-  expect(status()).toContain('Rozwiązane zadania: 0');
+  expect(status()).toContain('1 / 10');
 
   const prompt = container.querySelector('h2').textContent;
   await click(button('Posłuchaj polecenia'));
   expect(speakText).toHaveBeenLastCalledWith(prompt, { enabled: true, rate: 0.85, lang: 'pl-PL' });
   await click(button('3'));
   expect(feedback()).toContain('Spróbuj jeszcze raz!');
-  expect(status()).toContain('Rozwiązane zadania: 0');
+  expect(status()).toContain('1 / 10');
   expect(container.querySelector('h2').textContent).toBe(prompt);
   await click(button('1'));
   expect(feedback()).toContain('Brawo!');
-  expect(status()).toContain('Rozwiązane zadania: 1');
+  expect(status()).toContain('1 / 10');
   expect(button('1').disabled).toBe(true);
+  expect([...container.querySelectorAll('button')].some((item) => item.textContent.trim() === 'Dalej')).toBe(false);
 
   await next();
   expect(feedback()).toBe('');
@@ -100,17 +107,17 @@ test('the Maths tile leads to touch rounds, supports retry, and keeps progress o
   expect(feedback()).toContain('Spróbuj jeszcze raz!');
   await click(button('Przenieś jabłko z koszyka na talerz'));
   await click(button('Sprawdź'));
-  expect(status()).toContain('Rozwiązane zadania: 3');
+  expect(status()).toContain('3 / 10');
   await next();
 
   await click(button('Przenieś jabłko z koszyka na talerz'));
   await click(button('Sprawdź'));
-  expect(status()).toContain('Rozwiązane zadania: 4');
+  expect(status()).toContain('4 / 10');
   expect(loadProgress()).toEqual({});
 
   await click(container.querySelector('a[href="/menu"]'));
   await click(container.querySelector('a[href="/math"]'));
-  expect(status()).toContain('Rozwiązane zadania: 0');
+  expect(status()).toContain('1 / 10');
 });
 
 test('screen readers can count individual apples and get the contents of both comparison choices', async () => {
@@ -126,6 +133,7 @@ test('screen readers can count individual apples and get the contents of both co
     expect(apple.closest('[aria-hidden="true"], [hidden]')).toBeNull();
   });
 
+  jest.useFakeTimers();
   await click(button('2'));
   random.mockReturnValue(0);
   await next();
@@ -152,5 +160,5 @@ test('the manual level includes zero and speech uses the saved sound settings', 
   await click(button('Posłuchaj polecenia'));
   expect(speakText).toHaveBeenLastCalledWith(expect.any(String), { enabled: false, rate: 1.2, lang: 'pl-PL' });
   await click(button('0'));
-  expect(status()).toContain('Rozwiązane zadania: 1');
+  expect(status()).toContain('1 / 10');
 });

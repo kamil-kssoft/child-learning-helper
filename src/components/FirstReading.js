@@ -83,7 +83,9 @@ function ReadingCourse() {
     const correct = choice === round.answer;
     if (correct) markComplete(FIRST_READING_PROGRESS, round.id);
     setSelection({ correct, choice });
-    showFeedback(correct ? 'success' : 'wrong');
+    showFeedback(correct ? 'success' : 'wrong', correct
+      ? () => goTo(index + 1 < readingRounds.length ? index + 1 : -1)
+      : undefined);
     if (hasAudio) speakReading(t(correct ? 'feedback.success' : 'feedback.wrongSpeech'));
   }
 
@@ -112,7 +114,7 @@ function ReadingCourse() {
         <SoundPermissionMessage issue={permissionIssue} onDismiss={clearPermissionIssue} />
       )}
       <p>{instruction}</p>
-      {hasAudio && (
+      {soundEnabled && (
         <button type="button" onClick={() => speakReading(prompt, true)}>🔊 {listen}</button>
       )}
       {!round ? (
@@ -147,11 +149,6 @@ function ReadingCourse() {
               </button>
             ))}
           </div>
-          {selection?.correct && (
-            <button type="button" onClick={() => goTo(index + 1 < readingRounds.length ? index + 1 : -1)}>
-              ➡️ {t('reading.next')}
-            </button>
-          )}
         </>
       )}
     </main>

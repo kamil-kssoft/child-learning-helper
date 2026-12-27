@@ -1,8 +1,13 @@
 .first-reading {
   max-width: 46rem;
   margin: auto;
-  padding: 5rem 1rem 2rem;
+  padding: 1rem 1rem 2rem;
   text-align: center;
+}
+
+.first-reading .back-nav {
+  justify-content: center;
+  margin-bottom: 0.75rem;
 }
 
 .first-reading button {

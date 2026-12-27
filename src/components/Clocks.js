@@ -1,14 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import {
   CLOCK_MENU_ITEMS, CLOCK_LEVELS, createClockRound, formatClockTime, getClockAngles, getClockTimeWords,
 } from '../config/clocks';
+import { SESSION_ROUNDS } from '../config/session';
 import { useAudio } from '../hooks/useAudio';
 import { useFeedback } from '../hooks/useFeedback';
 import { useLocale } from '../i18n/LocaleContext';
 import BackButton from './BackButton';
 import Feedback from './Feedback';
+import ListenButton from './ListenButton';
+import SessionComplete from './SessionComplete';
 import SoundPermissionMessage from './SoundPermissionMessage';
+import SoundUnlockBanner from './SoundUnlockBanner';
+import './ListenButton.css';
 import './Clocks.css';
 
 function ClockFace({ kind, time }) {
@@ -39,13 +44,20 @@ function isClockRoute(kind, direction) {
 
 function ClockExercise({ kind, direction }) {
   const { locale, t } = useLocale();
-  const audio = useAudio();
+  const {
+    speak, soundEnabled, audioUnlocked, unlockAudio, permissionIssue, clearPermissionIssue,
+  } = useAudio();
   const [level, setLevel] = useState(CLOCK_LEVELS[0]);
   const [round, setRound] = useState(() => createClockRound(CLOCK_LEVELS[0], undefined, direction));
   const [solved, setSolved] = useState(false);
-  const [feedback, showFeedback] = useFeedback(round);
+  const [completed, setCompleted] = useState(0);
+  const [finished, setFinished] = useState(false);
+  const [unlocking, setUnlocking] = useState(false);
+  const [feedback, showFeedback] = useFeedback(finished ? 'done' : round);
   const fromClock = direction === 'clock-to-text';
   const words = (time) => getClockTimeWords(time, locale);
+  const prompt = t(`clocks.prompt.${direction}`);
+  const spokenPrompt = fromClock ? prompt : `${prompt} ${words(round.target)}`;
   function faceLabel(time) {
     if (kind === 'digital') return t('clocks.digital.face', { time: formatClockTime(time) });
 
@@ -60,22 +72,48 @@ function ClockExercise({ kind, direction }) {
     });
   }
 
-  function startRound(nextLevel) {
+  function startRound(nextLevel, resetSession = false) {
     setLevel(nextLevel);
     setRound(createClockRound(nextLevel, round.target, direction));
     setSolved(false);
+    if (resetSession) {
+      setCompleted(0);
+      setFinished(false);
+    }
   }
 
+  function replay() {
+    startRound(level, true);
+  }
+
+  useEffect(() => {
+    if (!finished && soundEnabled && audioUnlocked) speak(spokenPrompt);
+  }, [finished, spokenPrompt, speak, soundEnabled, audioUnlocked]);
+
   function choose(index) {
+    if (solved || finished) return;
     const correct = index === round.correctIndex;
-    setSolved(correct);
-    showFeedback(correct ? 'success' : 'wrong');
+    if (correct) {
+      const nextCompleted = completed + 1;
+      setSolved(true);
+      setCompleted(nextCompleted);
+      showFeedback('success', () => {
+        if (nextCompleted >= SESSION_ROUNDS) {
+          setFinished(true);
+          setSolved(false);
+          return;
+        }
+        startRound(level);
+      });
+    } else {
+      showFeedback('wrong');
+    }
   }
 
   function listen(time) {
-    return audio.soundEnabled && (
+    return soundEnabled && (
       <button type="button" className="clock-listen" aria-label={t('clocks.listen', { time: words(time) })}
-        onClick={() => audio.speak(words(time))}>
+        onClick={() => speak(words(time))}>
         <span aria-hidden="true">🔊</span>
       </button>
     );
@@ -84,20 +122,33 @@ function ClockExercise({ kind, direction }) {
   return <main className="clocks">
     <BackButton />
     <h1>{t(`clocks.${kind}.${direction}.title`)}</h1>
+    {soundEnabled && !audioUnlocked && (
+      <SoundUnlockBanner isUnlocking={unlocking} onUnlock={async () => {
+        setUnlocking(true);
+        await unlockAudio();
+        setUnlocking(false);
+      }} />
+    )}
     <div className="clock-levels" role="group" aria-label={t('clocks.level')}>
       {CLOCK_LEVELS.map((option) => (
         <button key={option.id} type="button" aria-pressed={option === level} onClick={() => {
-          if (option !== level) startRound(option);
+          if (option !== level) startRound(option, true);
         }}>{t(`clocks.level.${option.id}`)}</button>
       ))}
     </div>
-    <h2>{t(`clocks.prompt.${direction}`)}</h2>
+    {finished ? (
+      <SessionComplete onReplay={replay} />
+    ) : (
+      <>
+    <h2>{prompt}</h2>
+    {soundEnabled && <ListenButton onClick={() => speak(spokenPrompt)} />}
+    <p className="clock-counter">{t('progress.session', { current: Math.min(solved ? completed : completed + 1, SESSION_ROUNDS), total: SESSION_ROUNDS })}</p>
     <div className="clock-prompt">
       {fromClock ? (
         <span role="img" aria-label={faceLabel(round.target)}><ClockFace kind={kind} time={round.target} /></span>
       ) : <><strong>{words(round.target)}</strong>{listen(round.target)}</>}
     </div>
-    {audio.soundEnabled && <SoundPermissionMessage issue={audio.permissionIssue} onDismiss={audio.clearPermissionIssue} />}
+    {soundEnabled && <SoundPermissionMessage issue={permissionIssue} onDismiss={clearPermissionIssue} />}
     <div className="clock-choices">
       {round.options.map((time, index) => (
         <div className="clock-choice" key={time}>
@@ -110,7 +161,8 @@ function ClockExercise({ kind, direction }) {
       ))}
     </div>
     <Feedback type={feedback} />
-    {solved && <button type="button" onClick={() => startRound(level)}>{t('clocks.next')}</button>}
+      </>
+    )}
   </main>;
 }
 

@@ -6,9 +6,8 @@
   color: #233357;
 }
 
-.picture-math .back-button {
-  position: static;
-  display: inline-block;
+.picture-math .back-nav {
+  justify-content: center;
 }
 
 .picture-math h2 {

@@ -85,6 +85,15 @@ const it = {
 
   'back.menu': '← Menu',
   'back.aria': 'Torna al menu',
+  'back.nav': 'Navigazione',
+  'back.games': '← Giochi',
+  'back.gamesAria': 'Torna ai giochi',
+  'back.levels': '← Livelli',
+  'back.levelsAria': 'Torna ai livelli',
+
+  'listen': 'Ascolta',
+  'session.finished': 'Fine.',
+  'session.replay': 'Gioca ancora',
 
   'feedback.success': 'Bravo!',
   'feedback.wrong': 'Riprova!',

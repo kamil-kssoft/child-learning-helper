@@ -53,9 +53,16 @@ function tap(element) {
 
 test('the game picker links to all five modes', () => {
   openGame();
+  expect(container.querySelector('a[href="/menu"]')).not.toBeNull();
   expect([...container.querySelectorAll('.games-picker a')].map((link) => link.getAttribute('href')))
     .toEqual(['memory', 'picture-to-word', 'word-to-picture', 'odd-one-out', 'size']
       .map((mode) => `/games/${mode}`));
+});
+
+test('a game keeps menu and the games list in the navigation', () => {
+  openGame('odd-one-out');
+  expect(container.querySelector('a[href="/menu"]').textContent).toContain('Menu');
+  expect(container.querySelector('a[href="/games"]').textContent).toContain('Zabawy');
 });
 
 test('an unknown game mode shows the picker again', () => {
@@ -385,14 +392,18 @@ test('Memory can switch to a larger board and starts a fresh game', () => {
 });
 
 test('ten silent tasks allow retries and replay without updating category progress', () => {
+  jest.useFakeTimers();
   localStorage.setItem('learningProgress', '{"vehicles":["🚗"]}');
   openGame('odd-one-out');
+  expect(container.querySelector('a[href="/menu"]')).not.toBeNull();
+  expect(container.querySelector('a[href="/games"]')).not.toBeNull();
   buildGameRounds('odd-one-out').forEach(({ target, options }) => {
     const wrong = options.find((item) => item !== target);
     tap(button(wrong.labels.pl));
     expect(container.querySelector('[role=status]').textContent).toContain('Spróbuj');
     tap(button(target.labels.pl));
-    tap(button('Dalej'));
+    expect(button('Dalej')).toBeUndefined();
+    act(() => jest.advanceTimersByTime(1200));
   });
   tap(button('Zagraj jeszcze raz'));
   expect(container.textContent).toContain('1 / 10');
@@ -401,6 +412,7 @@ test('ten silent tasks allow retries and replay without updating category progre
 });
 
 test('size ordering only accepts the smallest remaining picture at each step', () => {
+  jest.useFakeTimers();
   openGame('size');
   const choice = (size) => button(`kaczuszka, rozmiar ${size}%`);
   tap(choice(100));
@@ -410,6 +422,6 @@ test('size ordering only accepts the smallest remaining picture at each step', (
     tap(choice(size));
     expect(choice(size).disabled).toBe(true);
   });
-  tap(button('Dalej'));
+  act(() => jest.advanceTimersByTime(1200));
   expect(container.textContent).toContain('2 / 10');
 });

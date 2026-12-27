@@ -85,6 +85,15 @@ const en = {
 
   'back.menu': '← Menu',
   'back.aria': 'Back to menu',
+  'back.nav': 'Navigation',
+  'back.games': '← Games',
+  'back.gamesAria': 'Back to games',
+  'back.levels': '← Levels',
+  'back.levelsAria': 'Back to levels',
+
+  'listen': 'Listen',
+  'session.finished': 'Finished.',
+  'session.replay': 'Play again',
 
   'feedback.success': 'Great job!',
   'feedback.wrong': 'Try again!',

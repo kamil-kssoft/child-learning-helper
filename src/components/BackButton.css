@@ -1,3 +1,11 @@
+.back-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  z-index: 100;
+}
+
 .back-button {
   position: fixed;
   top: 1rem;
@@ -13,6 +21,16 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   user-select: none;
   transition: transform 0.15s ease;
+}
+
+.back-button-parent {
+  left: auto;
+  right: 1rem;
+  background-color: #3d6cb3;
+}
+
+.back-nav .back-button {
+  position: static;
 }
 
 .back-button:active {

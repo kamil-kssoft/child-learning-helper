@@ -4,7 +4,9 @@ import { useAudio } from '../hooks/useAudio';
 import { useT } from '../i18n/LocaleContext';
 import BackButton from './BackButton';
 import Feedback from './Feedback';
+import ListenButton from './ListenButton';
 import ProgressBar from './ProgressBar';
+import SessionComplete from './SessionComplete';
 import SoundPermissionMessage from './SoundPermissionMessage';
 import SoundUnlockBanner from './SoundUnlockBanner';
 import { useLearningProgress } from '../hooks/useLearningProgress';
@@ -12,6 +14,7 @@ import { useFeedback } from '../hooks/useFeedback';
 import { getProgressKey } from '../utils/learningProgress';
 import './ProgressBar.css';
 import './BaseItem.css';
+import './ListenButton.css';
 
 export function BaseItem({ values, style, renderContent, getItemLabel, categoryLabel = '' }) {
   const t = useT();
@@ -27,6 +30,7 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
   const [isLocked, setIsLocked] = useState(false);
   const [isAdvancing, setIsAdvancing] = useState(false);
   const [isUnlocking, setIsUnlocking] = useState(false);
+  const [sessionFinished, setSessionFinished] = useState(false);
 
   const {
     speak,
@@ -57,6 +61,7 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
     setCurrentSequenceIdx(0);
     setWrongTileIdx(null);
     setIsLocked(false);
+    setSessionFinished(false);
   }, [values, tilesCount, randomize, requestedTilesCount]);
 
   useEffect(() => {
@@ -64,15 +69,16 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
   }, [generateValues]);
 
   const currentRound = currentSequences[currentSequenceIdx];
-  const [feedback, showFeedback] = useFeedback(currentRound);
-  const currentItems = currentRound?.items || [];
+  const [feedback, showFeedback] = useFeedback(sessionFinished ? 'done' : currentRound);
+  const currentItems = useMemo(() => currentRound?.items || [], [currentRound]);
   const correctIndex = currentRound?.correctIndex ?? 0;
   const correctItem = currentItems[correctIndex];
   const correctLabel = correctItem ? labelFor(correctItem) : '';
   const learnItem = currentItems[0];
+  const replayText = isQuizMode ? correctLabel : (learnItem ? labelFor(learnItem) : '');
 
   useEffect(() => {
-    if (isQuizMode || !learnItem || !soundEnabled || !audioUnlocked) return;
+    if (sessionFinished || isQuizMode || !learnItem || !soundEnabled || !audioUnlocked) return;
 
     let cancelled = false;
     setIsAdvancing(true);
@@ -88,9 +94,10 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
       window.speechSynthesis?.cancel();
       setIsAdvancing(false);
     };
-  }, [currentSequenceIdx, learnItem, isQuizMode, soundEnabled, audioUnlocked, speak, labelFor]);
+  }, [sessionFinished, currentSequenceIdx, learnItem, isQuizMode, soundEnabled, audioUnlocked, speak, labelFor]);
 
   useEffect(() => {
+    if (sessionFinished) return;
     if (soundEnabled && audioUnlocked && isQuizMode && correctItem) {
       const timer = setTimeout(() => {
         speak(quizPromptSpeech(labelFor(correctItem)));
@@ -98,6 +105,7 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
       return () => clearTimeout(timer);
     }
   }, [
+    sessionFinished,
     isQuizMode,
     correctItem,
     currentSequenceIdx,
@@ -123,11 +131,11 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
       setCurrentSequenceIdx((prev) => prev + 1);
       return;
     }
-    generateValues();
-  }, [currentSequenceIdx, currentSequences.length, generateValues]);
+    setSessionFinished(true);
+  }, [currentSequenceIdx, currentSequences.length]);
 
   const handleLearnClick = useCallback(() => {
-    if (currentItems.length === 0) return;
+    if (currentItems.length === 0 || sessionFinished) return;
 
     // Allow tap-to-skip while announcing. On older phones speechSynthesis can
     // hang without onend; without this the tile stays locked forever.
@@ -137,11 +145,11 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
 
     recordTaskComplete(learnItem);
     advanceToNext();
-  }, [isAdvancing, currentItems, learnItem, recordTaskComplete, advanceToNext]);
+  }, [isAdvancing, currentItems, learnItem, recordTaskComplete, advanceToNext, sessionFinished]);
 
   const handleQuizClick = useCallback(
     (tileIdx) => {
-      if (isLocked || !correctItem) return;
+      if (isLocked || !correctItem || sessionFinished) return;
 
       if (tileIdx === correctIndex) {
         setIsLocked(true);
@@ -175,6 +183,7 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
       showFeedback,
       recordTaskComplete,
       advanceToNext,
+      sessionFinished,
       t,
     ]
   );
@@ -236,48 +245,55 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
         </div>
       )}
 
-      {isQuizMode && correctLabel && (
-        <div className={`quiz-prompt${soundEnabled && permissionIssue ? ' quiz-prompt-below-alert' : ''}`}>
-          <strong>{correctLabel}</strong>
-        </div>
+      {sessionFinished ? (
+        <SessionComplete onReplay={generateValues} />
+      ) : (
+        <>
+          {isQuizMode && correctLabel && (
+            <div className={`quiz-prompt${soundEnabled && permissionIssue ? ' quiz-prompt-below-alert' : ''}`}>
+              <strong>{correctLabel}</strong>
+            </div>
+          )}
+
+          {soundEnabled && replayText && (
+            <ListenButton onClick={() => speak(replayText)} />
+          )}
+
+          {sessionTotal > 0 && (
+            <ProgressBar
+              className={sessionProgressClass}
+              value={sessionCurrent}
+              max={sessionTotal}
+              showLabel
+              label={t('progress.session', { current: sessionCurrent, total: sessionTotal })}
+            />
+          )}
+
+          <div
+            className="base-item-tiles"
+            style={style}
+          >
+            {currentItems.length > 0 &&
+              Array.from(Array(tilesCount), (_, idx) => {
+                const currentItem = currentItems[idx];
+                const { content, style: itemStyle } = renderContent(currentItem);
+                const isWrong = wrongTileIdx === idx;
+                const isCorrect = feedback === 'success' && idx === correctIndex;
+
+                return (
+                  <div
+                    key={`${currentSequenceIdx}-${currentItem}`}
+                    onClick={() => handleTileClick(idx)}
+                    className={`base-item-tile ${isWrong ? 'tile-wrong' : ''} ${isCorrect ? 'tile-correct' : ''} ${!isQuizMode && isAdvancing ? 'tile-waiting' : ''}`}
+                    style={itemStyle}
+                  >
+                    {content}
+                  </div>
+                );
+              })}
+          </div>
+        </>
       )}
-
-      {sessionTotal > 0 && (
-        <ProgressBar
-          className={sessionProgressClass}
-          value={sessionCurrent}
-          max={sessionTotal}
-          showLabel
-          label={t('progress.session', { current: sessionCurrent, total: sessionTotal })}
-        />
-      )}
-
-      <div
-        className="base-item-tiles"
-        style={{
-          paddingTop: isQuizMode ? '80px' : '60px',
-          ...style,
-        }}
-      >
-        {currentItems.length > 0 &&
-          Array.from(Array(tilesCount), (_, idx) => {
-            const currentItem = currentItems[idx];
-            const { content, style: itemStyle } = renderContent(currentItem);
-            const isWrong = wrongTileIdx === idx;
-            const isCorrect = feedback === 'success' && idx === correctIndex;
-
-            return (
-              <div
-                key={`${currentSequenceIdx}-${currentItem}`}
-                onClick={() => handleTileClick(idx)}
-                className={`base-item-tile ${isWrong ? 'tile-wrong' : ''} ${isCorrect ? 'tile-correct' : ''} ${!isQuizMode && isAdvancing ? 'tile-waiting' : ''}`}
-                style={itemStyle}
-              >
-                {content}
-              </div>
-            );
-          })}
-      </div>
     </div>
   );
 }

@@ -23,7 +23,12 @@ jest.mock('./PwaInstallBanner', () => () => null);
 let container;
 let root;
 
-function mount(element = <MemoryRouter><FirstReading /></MemoryRouter>) {
+function quizPath(count = 2) {
+  return `${FIRST_READING_PATH}?count=${count}`;
+}
+
+function mount(element = <MemoryRouter><FirstReading /></MemoryRouter>, path) {
+  if (path) window.history.replaceState(null, '', path);
   root = createRoot(container);
   act(() => root.render(element));
 }
@@ -33,6 +38,22 @@ function tap(text) {
     .find((element) => element.textContent.trim() === text);
   expect(button).toBeDefined();
   act(() => button.click());
+}
+
+function tapLearnCard() {
+  const card = container.querySelector('.reading-learn-card');
+  expect(card).toBeTruthy();
+  act(() => card.click());
+}
+
+function choiceLabels() {
+  return [...container.querySelectorAll('.reading-choices button')].map((button) => button.textContent);
+}
+
+function tapWrongChoice(answer) {
+  const wrong = choiceLabels().find((label) => label !== answer);
+  expect(wrong).toBeDefined();
+  tap(wrong);
 }
 
 beforeEach(() => {
@@ -52,12 +73,44 @@ afterEach(() => {
   delete global.IS_REACT_ACT_ENVIRONMENT;
 });
 
+it('learn mode shows the letter card, saves progress on tap, and resumes on return', () => {
+  setSoundEnabled(false);
+  mount(undefined, `${FIRST_READING_PATH}?count=1`);
+  expect(container.textContent).not.toContain('Zagraj');
+  expect(container.textContent).not.toContain('Wybierz pierwszą literę.');
+  expect(container.querySelector('.reading-learn-card').textContent).toContain('A a');
+  expect(container.querySelector('.reading-learn-card').textContent).toContain('ananas');
+  expect(choiceLabels()).toEqual([]);
+
+  tapLearnCard();
+  expect(loadProgress()[FIRST_READING_PROGRESS]).toEqual(['letter:A']);
+  expect(container.querySelector('[role=progressbar]').getAttribute('aria-valuenow')).toBe('1');
+  expect(container.querySelector('.reading-learn-card').textContent).toContain('O o');
+  expect(container.querySelector('.reading-learn-card').textContent).toContain('oko');
+
+  act(() => root.unmount());
+  mount(undefined, `${FIRST_READING_PATH}?count=1`);
+  expect(container.querySelector('.reading-learn-card').textContent).toContain('oko');
+});
+
+it('learn mode reads the letter and example word, and Listen repeats that cue', () => {
+  setAudioUnlocked(true);
+  const lastSpeech = () => speakText.mock.calls[speakText.mock.calls.length - 1];
+  mount(undefined, `${FIRST_READING_PATH}?count=1`);
+  expect(lastSpeech()[0]).toBe('a. ananas.');
+  expect(lastSpeech()[1]).toEqual(expect.objectContaining({ lang: 'pl-PL' }));
+  tap('🔊 Posłuchaj');
+  expect(lastSpeech()[0]).toBe('a. ananas.');
+});
+
 it('allows retry without advancing, saves only correct taps, and resumes on return', () => {
   jest.useFakeTimers();
   setSoundEnabled(false);
-  mount();
-  expect(container.textContent).toContain('A a');
-  tap('▶️ Zagraj');
+  mount(undefined, quizPath());
+  expect(container.textContent).not.toContain('Zagraj');
+  expect(container.textContent).toContain('Wybierz pierwszą literę.');
+  expect(container.querySelector('.reading-card').textContent).toContain('ananas');
+  expect(choiceLabels()).toHaveLength(2);
   tap('O');
   expect(container.querySelector('[role=status]').textContent).toContain('Spróbuj jeszcze raz!');
   expect(getCompletedCount(FIRST_READING_PROGRESS)).toBe(0);
@@ -66,22 +119,39 @@ it('allows retry without advancing, saves only correct taps, and resumes on retu
   expect(container.querySelector('[role=status]').textContent).toContain('Brawo!');
   expect(loadProgress()[FIRST_READING_PROGRESS]).toEqual(['letter:A']);
   expect(container.querySelector('[role=progressbar]').getAttribute('aria-valuenow')).toBe('1');
-  tap('➡️ Dalej');
+  expect(container.textContent).not.toContain('Dalej');
+  act(() => jest.advanceTimersByTime(1200));
   expect(container.querySelector('.feedback-status').textContent).toBe('');
-  expect(container.textContent).toContain('O o');
+  expect(container.textContent).toContain('oko');
   expect(speakText).not.toHaveBeenCalled();
 
   act(() => root.unmount());
-  mount();
-  expect(container.textContent).toContain('O o');
+  mount(undefined, quizPath());
+  expect(container.textContent).toContain('oko');
+  expect(container.textContent).toContain('Wybierz pierwszą literę.');
+});
+
+it('uses the menu quiz count for letter choices and caps later word choices', () => {
+  setSoundEnabled(false);
+  mount(undefined, quizPath(4));
+  expect(choiceLabels()).toHaveLength(4);
+  expect(choiceLabels()).toContain('A');
+
+  act(() => root.unmount());
+  for (const round of readingRounds.slice(0, readingRounds.findIndex((round) => round.id === 'word:mama'))) {
+    markItemComplete(FIRST_READING_PROGRESS, round.id);
+  }
+  mount(undefined, quizPath(6));
+  expect(container.textContent).toContain('Wybierz wyraz.');
+  expect(choiceLabels()).toHaveLength(3);
 });
 
 it('announces and replays Polish cues for a letter and a syllable', () => {
   setAudioUnlocked(true);
   const lastSpeech = () => speakText.mock.calls[speakText.mock.calls.length - 1];
-  mount();
-  expect(lastSpeech()).toEqual(['Posłuchaj. a. ananas.', expect.objectContaining({ lang: 'pl-PL' })]);
-  tap('▶️ Zagraj');
+  mount(undefined, quizPath());
+  expect(lastSpeech()[0]).toBe('Wybierz pierwszą literę. ananas.');
+  expect(lastSpeech()[1]).toEqual(expect.objectContaining({ lang: 'pl-PL' }));
   tap('🔊 Posłuchaj');
   expect(lastSpeech()[0]).toBe('Wybierz pierwszą literę. ananas.');
 
@@ -89,9 +159,7 @@ it('announces and replays Polish cues for a letter and a syllable', () => {
   for (const { id, kind } of readingRounds) {
     if (kind === 'letter') markItemComplete(FIRST_READING_PROGRESS, id);
   }
-  mount();
-  expect(lastSpeech()[0]).toBe('Posłuchaj. ma.');
-  tap('▶️ Zagraj');
+  mount(undefined, quizPath());
   expect(lastSpeech()[0]).toBe('Wybierz sylabę. ma.');
   tap('ma');
   expect(loadProgress()[FIRST_READING_PROGRESS]).toContain('syllable:ma');
@@ -100,24 +168,25 @@ it('announces and replays Polish cues for a letter and a syllable', () => {
 it('can be replayed after completion without resetting stored progress', () => {
   setSoundEnabled(false);
   for (const { id } of readingRounds) markItemComplete(FIRST_READING_PROGRESS, id);
-  mount();
+  mount(undefined, quizPath());
   expect(container.textContent).toContain('Wszystkie zadania ukończone');
-  tap('🔁 Zagraj jeszcze raz');
-  expect(container.textContent).toContain('A a');
+  tap('Zagraj jeszcze raz');
+  expect(container.textContent).toContain('Wybierz pierwszą literę.');
+  expect(container.textContent).toContain('ananas');
   expect(getCompletedCount(FIRST_READING_PROGRESS)).toBe(readingRounds.length);
 });
 
 it.each([
-  ['syllable:ma', 'ma', 'la'],
-  ['word:mama', 'ma–ma', 'mapa'],
-])('keeps the text cue for %s after dismissing the audio error', async (id, cue, wrongAnswer) => {
+  ['syllable:ma', 'ma', 'ma'],
+  ['word:mama', 'ma–ma', 'mama'],
+])('keeps the text cue for %s after dismissing the audio error', async (id, cue, answer) => {
   setAudioUnlocked(true);
   speakText.mockResolvedValue({ ok: false, issue: ISSUE_BLOCKED });
   for (const round of readingRounds.slice(0, readingRounds.findIndex((round) => round.id === id))) {
     markItemComplete(FIRST_READING_PROGRESS, round.id);
   }
-  mount();
-  await act(async () => tap('▶️ Zagraj'));
+  mount(undefined, quizPath());
+  await act(async () => {});
   expect(container.querySelector('.reading-card').textContent).toBe(cue);
 
   const alert = container.querySelector('[role=alert]');
@@ -127,32 +196,31 @@ it.each([
   expect(container.querySelector('.reading-card').textContent).toBe(cue);
 
   speakText.mockResolvedValue({ ok: true, issue: null });
-  await act(async () => tap(wrongAnswer));
+  await act(async () => tapWrongChoice(answer));
   expect(container.querySelector('.reading-card').textContent).toBe(cue);
   await act(async () => tap('🔊 Posłuchaj'));
   expect(container.querySelector('.reading-card').textContent).toBe('');
 });
 
 it.each([
-  ['syllable:ma', 'ma', 'la'],
-  ['word:mama', 'ma–ma', 'mapa'],
-])('shows the text cue for %s when a quick wrong answer interrupts delayed audio', async (id, cue, wrongAnswer) => {
+  ['syllable:ma', 'ma', 'ma'],
+  ['word:mama', 'ma–ma', 'mama'],
+])('shows the text cue for %s when a quick wrong answer interrupts delayed audio', async (id, cue, answer) => {
   setAudioUnlocked(true);
   speakText.mockResolvedValue({ ok: true, issue: null });
   for (const round of readingRounds.slice(0, readingRounds.findIndex((round) => round.id === id))) {
     markItemComplete(FIRST_READING_PROGRESS, round.id);
   }
-  await act(async () => mount());
-
   let failCue;
   speakText.mockImplementationOnce(() => new Promise((resolve) => {
     failCue = () => resolve({ ok: false, issue: ISSUE_BLOCKED });
   }));
-  tap('▶️ Zagraj');
+  window.history.replaceState(null, '', quizPath());
+  await act(async () => mount());
   const textCue = () => container.querySelector('.reading-card').textContent;
   expect(textCue()).toBe('');
 
-  await act(async () => tap(wrongAnswer));
+  await act(async () => tapWrongChoice(answer));
   expect(container.querySelector('[role=status]').textContent).toContain('Spróbuj jeszcze raz!');
   expect(textCue()).toBe(cue);
 
@@ -161,7 +229,7 @@ it.each([
 
   await act(async () => tap('🔊 Posłuchaj'));
   expect(textCue()).toBe('');
-  await act(async () => tap(wrongAnswer));
+  await act(async () => tapWrongChoice(answer));
   expect(textCue()).toBe('');
 });
 
@@ -178,7 +246,7 @@ it('does not speak a queued cue after returning to the menu before voices load',
   });
   window.speechSynthesis = synth;
   speakText.mockImplementation(jest.requireActual('../utils/speech').speakText);
-  window.history.replaceState(null, '', FIRST_READING_PATH);
+  window.history.replaceState(null, '', quizPath());
 
   try {
     mount(<App />);
@@ -202,30 +270,40 @@ it('does not speak a queued cue after returning to the menu before voices load',
   }
 });
 
-it('links the Polish course alongside both A–Z exercises and shows their independent progress', () => {
+it('links the Polish course with the menu learn or quiz count and keeps A–Z progress independent', () => {
   setSoundEnabled(false);
-  localStorage.setItem('testMode', 'true');
   localStorage.setItem('randomize', 'true');
   markItemComplete('learn:A-Z', 'A');
   markItemComplete('learn:a-z', 'a');
   markItemComplete('learn:a-z', 'b');
   mount(<App />);
 
-  const courseLink = () => container.querySelector(`a[href="${FIRST_READING_PATH}"]`);
+  const courseLink = (count) => container.querySelector(`a[href="${FIRST_READING_PATH}?count=${count}"]`);
   const expectProgress = (link, completed, total) => {
     expect(link).not.toBeNull();
     const progress = link.querySelector('[role=progressbar]');
     expect(progress.getAttribute('aria-valuenow')).toBe(String(completed));
     expect(progress.getAttribute('aria-valuemax')).toBe(String(total));
   };
-  expectProgress(courseLink(), 0, readingRounds.length);
-  act(() => courseLink().click());
-  expect(container.textContent).toContain('A a');
-  tap('▶️ Zagraj');
-  tap('A');
+  expectProgress(courseLink(1), 0, readingRounds.length);
+  expect(container.querySelector(`a[href="${FIRST_READING_PATH}"]`)).toBeNull();
+  act(() => courseLink(1).click());
+  expect(container.querySelector('.reading-learn-card').textContent).toContain('A a');
+  tapLearnCard();
   act(() => container.querySelector('a[href="/menu"]').click());
 
-  expectProgress(courseLink(), 1, readingRounds.length);
-  expectProgress(container.querySelector('a[href="/learn?start=A&stop=Z&count=2&randomize=1"]'), 1, 26);
-  expectProgress(container.querySelector('a[href="/learn?start=a&stop=z&count=2&randomize=1"]'), 2, 26);
+  expectProgress(courseLink(1), 1, readingRounds.length);
+  expectProgress(container.querySelector('a[href="/learn?start=A&stop=Z&count=1&randomize=1"]'), 1, 26);
+  expectProgress(container.querySelector('a[href="/learn?start=a&stop=z&count=1&randomize=1"]'), 2, 26);
+
+  act(() => root.unmount());
+  localStorage.setItem('testMode', 'true');
+  localStorage.setItem('quizCount', '4');
+  localStorage.setItem('randomize', 'true');
+  mount(<App />);
+  expectProgress(courseLink(4), 1, readingRounds.length);
+  act(() => courseLink(4).click());
+  expect(container.textContent).toContain('oko');
+  expect(container.textContent).toContain('Wybierz pierwszą literę.');
+  expect(choiceLabels()).toHaveLength(4);
 });

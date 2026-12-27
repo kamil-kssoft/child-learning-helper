@@ -65,10 +65,9 @@ test.each([
   expect(button('Dalej')).toBeUndefined();
   tap(button('dwunasta'));
   expect(container.querySelector('.feedback-status').textContent).toContain('Brawo!');
+  expect(button('Dalej')).toBeUndefined();
   act(() => jest.advanceTimersByTime(1200));
   expect(container.querySelector('.feedback-status').textContent).toBe('');
-  expect(button('dwunasta').disabled).toBe(true);
-  tap(button('Dalej'));
   expect(container.querySelector('.clock-prompt [role=img]').getAttribute('aria-label')).toBe(nextLabel);
   expect(localStorage.getItem('learningProgress')).toBeNull();
   expect(speakText).not.toHaveBeenCalled();
@@ -97,7 +96,8 @@ test('text-to-clock keeps four clocks on a fixed route and optional TTS failure 
   tap(correct);
   expect(container.querySelector('.feedback-status .feedback-text')?.textContent).toBe('Brawo!');
   expect(speakText).toHaveBeenCalledWith('Brawo!', expect.objectContaining({ lang: 'pl-PL' }));
-  tap(button('Dalej'));
+  expect(button('Dalej')).toBeUndefined();
+  act(() => jest.advanceTimersByTime(1200));
   expect(container.querySelector('.feedback-status').textContent).toBe('');
 });
 
@@ -118,4 +118,20 @@ test.each([
   const quarters = container.querySelectorAll('.clock-levels button')[2];
   tap(quarters);
   expect(container.querySelector('.clock-prompt [role=img]').getAttribute('aria-label')).toBe(label);
+});
+
+test('clocks finish after ten rounds and can be replayed', () => {
+  jest.useFakeTimers();
+  random.mockReturnValue(0);
+  localStorage.setItem('soundEnabled', 'false');
+  open('/clocks/analog/clock-to-text');
+  expect(container.querySelector('.clock-counter').textContent).toBe('1 / 10');
+  for (let round = 0; round < 10; round += 1) {
+    tap(button(round % 2 === 0 ? 'dwunasta' : 'pierwsza'));
+    expect(container.querySelector('.feedback-status').textContent).toContain('Brawo!');
+    act(() => jest.advanceTimersByTime(1200));
+  }
+  expect(container.textContent).toContain('Koniec.');
+  tap(button('Zagraj jeszcze raz'));
+  expect(container.querySelector('.clock-counter').textContent).toBe('1 / 10');
 });

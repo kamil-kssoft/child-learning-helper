@@ -8,6 +8,12 @@
   max-width: 100%;
   position: relative;
   overflow-x: hidden;
+  padding: 0.75rem;
+  box-sizing: border-box;
+}
+
+.basic-words-container .listen-button {
+  margin: 0.5rem 0;
 }
 
 .basic-words-levels {
@@ -64,7 +70,6 @@
   width: 100%;
   max-width: 100%;
   padding: 12px;
-  padding-top: 72px;
   box-sizing: border-box;
 }
 

@@ -10,6 +10,7 @@ import { getSoundEnabled } from '../utils/audioSettings';
 import BackButton from './BackButton';
 import Feedback from './Feedback';
 import SoundPermissionMessage from './SoundPermissionMessage';
+import SoundUnlockBanner from './SoundUnlockBanner';
 import './Games.css';
 
 function speechAvailable() {
@@ -78,6 +79,13 @@ function MemoryBoard({ pairCount, audio, onReplay }) {
   const [open, setOpen] = useState([]);
   const [feedback, showFeedback] = useFeedback();
   const done = matched.length === deck.length;
+  const { speak, soundEnabled, audioUnlocked } = audio;
+
+  useEffect(() => {
+    if (soundEnabled && audioUnlocked) {
+      speak(t('games.memory.instruction'));
+    }
+  }, [speak, soundEnabled, audioUnlocked, t]);
 
   function flip(index) {
     if (open.length === 0) {
@@ -145,11 +153,11 @@ function QuizRound({ round, mode, audio, onNext, firstRound }) {
   const [promptState, setPromptState] = useState(() => (skipSpokenPrompt ? 'ready' : 'pending'));
   const [feedback, showFeedback] = useFeedback();
   const speechRequest = useRef(null);
-  const { speak } = audio;
+  const { speak, soundEnabled, audioUnlocked } = audio;
   const { id, needsSound } = mode;
   const nameChoices = id === 'picture-to-word';
   const wordToPicture = id === 'word-to-picture';
-  const autoAdvance = nameChoices || wordToPicture;
+  const autoAdvance = true;
   const sorting = id === 'size';
   const done = outcome === 'success';
   const instruction = t(`games.${id}.instruction`);
@@ -177,10 +185,13 @@ function QuizRound({ round, mode, audio, onNext, firstRound }) {
   }, [speak]);
 
   useEffect(() => {
-    if (!needsSound) return;
+    if (!needsSound) {
+      if (soundEnabled && audioUnlocked) speak(instruction);
+      return undefined;
+    }
     if (!prompt) {
       setPromptState('ready');
-      return;
+      return undefined;
     }
     listen(prompt, true);
     return () => {
@@ -189,7 +200,7 @@ function QuizRound({ round, mode, audio, onNext, firstRound }) {
       speechRequest.current = null;
       window.speechSynthesis?.cancel?.();
     };
-  }, [listen, needsSound, prompt]);
+  }, [listen, needsSound, prompt, instruction, speak, soundEnabled, audioUnlocked]);
 
   function choose(index) {
     setChosen(index);
@@ -202,8 +213,8 @@ function QuizRound({ round, mode, audio, onNext, firstRound }) {
     if (finished || !correct) {
       showFeedback(finished ? 'success' : 'wrong', finished && autoAdvance ? onNext : undefined);
     }
-    if (!needsSound && !finished && correct && audio.soundEnabled && speechAvailable()) {
-      audio.speak(t('games.step'));
+    if (!needsSound && !finished && correct && soundEnabled && speechAvailable()) {
+      speak(t('games.step'));
     }
   }
 
@@ -248,7 +259,6 @@ function QuizRound({ round, mode, audio, onNext, firstRound }) {
       })}
     </div>
     {sorting && <p className="games-status" role="status">{outcome === 'step' && t('games.step')}</p>}
-    {done && !autoAdvance && <Action icon="➡️" label={t('games.next')} onClick={onNext} />}
   </>;
 }
 
@@ -256,12 +266,20 @@ function Game({ mode }) {
   const t = useT();
   const audio = useAudio();
   const [play, setPlay] = useState(0);
+  const [unlocking, setUnlocking] = useState(false);
   const onReplay = () => setPlay(play + 1);
   const blocked = mode.needsSound && (!audio.soundEnabled || !speechAvailable());
 
   return <>
-    <Link to="/games" className="games-link">← 🎲 {t('games.title')}</Link>
+    <BackButton parentTo="/games" parentLabel={t('back.games')} parentAria={t('back.gamesAria')} />
     <h1><span aria-hidden="true">{mode.icon} </span>{t(`games.${mode.id}.title`)}</h1>
+    {audio.soundEnabled && !audio.audioUnlocked && !blocked && (
+      <SoundUnlockBanner isUnlocking={unlocking} onUnlock={async () => {
+        setUnlocking(true);
+        await audio.unlockAudio();
+        setUnlocking(false);
+      }} />
+    )}
     {blocked ? <>
       <p role="status">🔇 {t('games.needsSound')}</p>
       <Link to="/sound" className="games-link">🔊 {t('menu.soundSettings')}</Link>

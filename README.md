@@ -65,18 +65,30 @@ This will build and start the application on port 3000.
 - `/src/App.js` - Main application component
 - `/src/index.js` - Application entry point
 
+## Exercise flow
+
+Shared session flow and menu settings for new exercises are documented in:
+
+- [docs/context.md](docs/context.md)
+- [ADR 0001](docs/adr/0001-exercise-design.md) — UX, audio, feedback, progress, i18n, tests
+- [ADR 0002](docs/adr/0002-exercise-session-flow.md) — round start, listen replay, auto-advance, session end, navigation
+- [ADR 0003](docs/adr/0003-menu-learn-quiz-settings.md) — learn/quiz `count` and `randomize` from the menu
+
 ## URL Parameters
 
 The application supports the following URL parameters:
 
 - `start` - Starting value for learning sequence
 - `stop` - Ending value for learning sequence
+- `count=1` - Learn mode: one card, tap to continue
+- `count=2` … `count=6` - Quiz mode: that many answer choices
 - `randomize=1` - Enable randomization of values
 
 Examples:
-- `/learn?start=0&stop=10` - Numbers from 0 to 10
-- `/learn?start=A&stop=H` - Letters from A to H
-- `/learn?start=0&stop=10&randomize=1` - Randomized numbers from 0 to 10
+- `/learn?start=0&stop=40&count=1&randomize=0` - Learn numbers from 0 to 40
+- `/learn?start=A&stop=Z&count=2&randomize=1` - Quiz uppercase letters with 2 choices
+- `/first-reading?count=1` - Polish first-reading course in learn mode
+- `/first-reading?count=4` - Polish first-reading course in quiz mode with 4 choices
 
 ## Environment Support
 

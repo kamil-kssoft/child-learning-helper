@@ -51,20 +51,14 @@ function makeChoices(answer, pool, count, position) {
   return choices;
 }
 
-const letterRounds = letters.map((letter, index) => {
-  const count = index < 8 ? 2 : 3;
+const letterRounds = letters.map((letter) => {
   const caseMatch = letter.mode === 'case';
-  const answer = caseMatch ? letter.lower : letter.upper;
-  const pool = letters.slice(0, Math.max(count, index + 1))
-    .filter((entry) => caseMatch || entry.mode === 'initial')
-    .map((entry) => caseMatch ? entry.lower : entry.upper);
   return {
     ...letter,
     id: `letter:${letter.upper}`,
     kind: 'letter',
     speech: getLetterLabel(letter.upper, 'pl'),
-    answer,
-    choices: makeChoices(answer, pool, count, index),
+    answer: caseMatch ? letter.lower : letter.upper,
   };
 });
 
@@ -77,23 +71,45 @@ const words = [
 
 export const readingRounds = [
   ...letterRounds,
-  ...syllables.map((speech, index) => ({
+  ...syllables.map((speech) => ({
     id: `syllable:${speech}`,
     kind: 'syllable',
     speech,
     display: speech,
     answer: speech,
-    choices: makeChoices(speech, syllables.slice(0, Math.max(3, index + 1)), 3, index),
   })),
-  ...words.map(({ speech, display }, i) => ({
+  ...words.map(({ speech, display }) => ({
     id: `word:${speech}`,
     kind: 'word',
     speech,
     display,
     answer: speech,
-    choices: makeChoices(speech, words.map((word) => word.speech), 3, i),
   })),
 ];
+
+function choicePool(round, index, requestedCount) {
+  if (round.kind === 'letter') {
+    const caseMatch = round.mode === 'case';
+    const matching = letters.filter((entry) => caseMatch || entry.mode === 'initial');
+    const seen = letters.slice(0, index + 1)
+      .filter((entry) => caseMatch || entry.mode === 'initial');
+    const poolSize = Math.min(matching.length, Math.max(requestedCount, seen.length, 2));
+    return matching.slice(0, poolSize).map((entry) => (caseMatch ? entry.lower : entry.upper));
+  }
+  if (round.kind === 'syllable') {
+    const syllableIndex = index - letterRounds.length;
+    const poolSize = Math.min(syllables.length, Math.max(requestedCount, syllableIndex + 1, 2));
+    return syllables.slice(0, poolSize);
+  }
+  return words.map((word) => word.speech);
+}
+
+export function getReadingChoices(round, requestedCount) {
+  const index = readingRounds.findIndex(({ id }) => id === round.id);
+  const pool = choicePool(round, index, requestedCount);
+  const count = Math.min(Math.max(requestedCount, 2), pool.length);
+  return makeChoices(round.answer, pool, count, index);
+}
 
 export function getFirstUnfinishedRound(completed) {
   return readingRounds.findIndex(({ id }) => !completed.includes(id));

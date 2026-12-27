@@ -161,9 +161,10 @@ function Menu() {
     return sections;
   }, [locale]);
 
+  const count = testMode ? quizCount : 1;
+
   const getPath = (basePath) => {
     const randomizeMode = randomize ? 1 : 0;
-    const count = testMode ? quizCount : 1;
     return `${basePath}&count=${count}&randomize=${randomizeMode}`;
   };
 
@@ -243,7 +244,7 @@ function Menu() {
             const completed = item.isBasicWords
               ? getDirectionCompletedCount(item.dir, getCompletedCount)
               : getCompletedCount(item.progressKey);
-            const linkPath = item.fixedOrder ? item.path : item.isBasicWords
+            const linkPath = item.fixedOrder ? `${item.path}?count=${count}` : item.isBasicWords
               ? getBasicWordsPath(item.path)
               : getPath(item.path);
             return (

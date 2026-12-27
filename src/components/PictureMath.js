@@ -1,11 +1,16 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { createMathRound, MATH_LEVELS } from '../config/pictureMath';
+import { SESSION_ROUNDS } from '../config/session';
 import { useAudio } from '../hooks/useAudio';
 import { useFeedback } from '../hooks/useFeedback';
 import { useT } from '../i18n/LocaleContext';
 import BackButton from './BackButton';
 import Feedback from './Feedback';
+import ListenButton from './ListenButton';
+import SessionComplete from './SessionComplete';
 import SoundPermissionMessage from './SoundPermissionMessage';
+import SoundUnlockBanner from './SoundUnlockBanner';
+import './ListenButton.css';
 import './PictureMath.css';
 
 function Apples({ count, onMove, moveLabel, disabled, appleLabel }) {
@@ -56,7 +61,9 @@ function promptFor(t, round) {
 
 function PictureMath() {
   const t = useT();
-  const audio = useAudio();
+  const {
+    speak, soundEnabled, audioUnlocked, unlockAudio, permissionIssue, clearPermissionIssue,
+  } = useAudio();
   const [level, setLevel] = useState(MATH_LEVELS[0]);
   const [index, setIndex] = useState(0);
   const [round, setRound] = useState(() => createMathRound(MATH_LEVELS[0], 0));
@@ -64,6 +71,8 @@ function PictureMath() {
   const [feedback, showFeedback] = useFeedback(round);
   const [completed, setCompleted] = useState(0);
   const [solved, setSolved] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const [unlocking, setUnlocking] = useState(false);
   const prompt = promptFor(t, round);
 
   function startRound(nextLevel, nextIndex) {
@@ -73,18 +82,37 @@ function PictureMath() {
     setRound(nextRound);
     setBasket(nextRound.start ?? 0);
     setSolved(false);
-    audio.speak(promptFor(t, nextRound));
+    setFinished(false);
   }
 
+  function replay() {
+    setCompleted(0);
+    startRound(level, 0);
+  }
+
+  useEffect(() => {
+    if (!finished && soundEnabled && audioUnlocked) speak(prompt);
+  }, [finished, prompt, round, speak, soundEnabled, audioUnlocked]);
+
   function check(answer) {
-    if (solved) return;
+    if (solved || finished) return;
     const correct = answer === round.answer;
-    showFeedback(correct ? 'success' : 'wrong');
     if (correct) {
+      const nextCompleted = completed + 1;
       setSolved(true);
-      setCompleted((count) => count + 1);
+      setCompleted(nextCompleted);
+      showFeedback('success', () => {
+        if (nextCompleted >= SESSION_ROUNDS) {
+          setFinished(true);
+          setSolved(false);
+          return;
+        }
+        startRound(level, index + 1);
+      });
+    } else {
+      showFeedback('wrong');
     }
-    audio.speak(t(correct ? 'feedback.success' : 'feedback.wrongSpeech'));
+    speak(t(correct ? 'feedback.success' : 'feedback.wrongSpeech'));
   }
 
   function moveApple(change) {
@@ -100,22 +128,34 @@ function PictureMath() {
     <main className="picture-math">
       <BackButton />
       <h1>{t('menu.item.math')}</h1>
+      {soundEnabled && !audioUnlocked && (
+        <SoundUnlockBanner isUnlocking={unlocking} onUnlock={async () => {
+          setUnlocking(true);
+          await unlockAudio();
+          setUnlocking(false);
+        }} />
+      )}
       <div className="math-controls" role="group" aria-label={t('math.level')}>
         {MATH_LEVELS.map((option) => (
           <button type="button" key={option.max} aria-pressed={option === level} onClick={() => {
-            if (option !== level) startRound(option, 0);
+            if (option !== level) {
+              setCompleted(0);
+              startRound(option, 0);
+            }
           }}>
             {option.min}–{option.max}
           </button>
         ))}
       </div>
 
+      {finished ? (
+        <SessionComplete onReplay={replay} />
+      ) : (
+        <>
       <h2>{prompt}</h2>
-      <button type="button" aria-label={t('math.listen')} onClick={() => audio.speak(prompt)}>
-        <span aria-hidden="true">🔊</span> {t('math.listen')}
-      </button>
-      {audio.soundEnabled && (
-        <SoundPermissionMessage issue={audio.permissionIssue} onDismiss={audio.clearPermissionIssue} />
+      <ListenButton label={t('math.listen')} onClick={() => speak(prompt)} />
+      {soundEnabled && (
+        <SoundPermissionMessage issue={permissionIssue} onDismiss={clearPermissionIssue} />
       )}
 
       {round.kind === 'count' && (
@@ -169,12 +209,9 @@ function PictureMath() {
         </>
       )}
 
-      <p className="math-completed" role="status">{t('math.completed', { count: completed })}</p>
+      <p className="math-completed" role="status">{t('progress.session', { current: Math.min(solved ? completed : completed + 1, SESSION_ROUNDS), total: SESSION_ROUNDS })}</p>
       <Feedback type={feedback} />
-      {solved && (
-        <button type="button" aria-label={t('math.next')} onClick={() => startRound(level, index + 1)}>
-          <span aria-hidden="true">➡️</span> {t('math.next')}
-        </button>
+        </>
       )}
     </main>
   );

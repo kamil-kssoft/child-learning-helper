@@ -6,9 +6,8 @@
   color: #242850;
 }
 
-.clocks > .back-button {
-  position: static;
-  display: inline-block;
+.clocks > .back-nav {
+  justify-content: center;
 }
 
 .clocks h1, .clocks h2 {

@@ -15,13 +15,16 @@ import { getSoundEnabled, getSpeechRate } from '../utils/audioSettings';
 import { speakText } from '../utils/speech';
 import { useLearningProgress } from '../hooks/useLearningProgress';
 import BackButton from './BackButton';
+import ListenButton from './ListenButton';
 import ProgressBar from './ProgressBar';
+import SessionComplete from './SessionComplete';
 import SoundPermissionMessage from './SoundPermissionMessage';
 import SoundUnlockBanner from './SoundUnlockBanner';
 import { useAudio } from '../hooks/useAudio';
 import './BaseItem.css';
 import './ProgressBar.css';
 import './BasicWords.css';
+import './ListenButton.css';
 
 const STEP_SOURCE = 'source';
 const STEP_REVEAL = 'reveal';
@@ -46,6 +49,7 @@ function BasicWordsLearn() {
   const [step, setStep] = useState(STEP_SOURCE);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isUnlocking, setIsUnlocking] = useState(false);
+  const [sessionFinished, setSessionFinished] = useState(false);
 
   const { markComplete } = useLearningProgress();
   const progressKey = useMemo(() => getLevelProgressKey(dir, level), [dir, level]);
@@ -62,6 +66,12 @@ function BasicWordsLearn() {
   const needsUnlock = soundEnabled && !audioUnlocked;
   const currentItem = wordOrder[wordIndex];
   const showTarget = step === STEP_REVEAL || step === STEP_TARGET_AUDIO;
+  const levelsPath = `/basic-words?dir=${dir}&randomize=${randomize ? 1 : 0}`;
+  const replaySpeech = currentItem
+    ? (step === STEP_SOURCE
+      ? getSourceLabel(currentItem, dir)
+      : getTargetLabel(currentItem, dir))
+    : '';
   const sessionCurrent = wordIndex + 1;
   const sessionTotal = WORDS_PER_LEVEL;
 
@@ -91,10 +101,11 @@ function BasicWordsLearn() {
     setWordOrder(buildWordOrder(levelItems, randomize));
     setWordIndex(0);
     setStep(STEP_SOURCE);
+    setSessionFinished(false);
   }, [levelItems, randomize, dir, level]);
 
   useEffect(() => {
-    if (!currentItem || step !== STEP_SOURCE) return;
+    if (sessionFinished || !currentItem || step !== STEP_SOURCE) return;
     if (!soundEnabled || !audioUnlocked) return;
 
     let cancelled = false;
@@ -113,10 +124,10 @@ function BasicWordsLearn() {
       window.speechSynthesis?.cancel();
       setIsSpeaking(false);
     };
-  }, [currentItem, step, dir, soundEnabled, audioUnlocked, speakWithLang]);
+  }, [sessionFinished, currentItem, step, dir, soundEnabled, audioUnlocked, speakWithLang]);
 
   useEffect(() => {
-    if (!currentItem || step !== STEP_TARGET_AUDIO) return;
+    if (sessionFinished || !currentItem || step !== STEP_TARGET_AUDIO) return;
     if (!soundEnabled || !audioUnlocked) return;
 
     let cancelled = false;
@@ -135,21 +146,27 @@ function BasicWordsLearn() {
       window.speechSynthesis?.cancel();
       setIsSpeaking(false);
     };
-  }, [currentItem, step, dir, soundEnabled, audioUnlocked, speakWithLang]);
+  }, [sessionFinished, currentItem, step, dir, soundEnabled, audioUnlocked, speakWithLang]);
+
+  const replaySession = useCallback(() => {
+    setWordOrder(buildWordOrder(levelItems, randomize));
+    setWordIndex(0);
+    setStep(STEP_SOURCE);
+    setSessionFinished(false);
+  }, [levelItems, randomize]);
 
   const advanceWord = useCallback(() => {
     const nextIndex = wordIndex + 1;
     if (nextIndex >= wordOrder.length) {
-      setWordOrder(buildWordOrder(levelItems, randomize));
-      setWordIndex(0);
-    } else {
-      setWordIndex(nextIndex);
+      setSessionFinished(true);
+      return;
     }
+    setWordIndex(nextIndex);
     setStep(STEP_SOURCE);
-  }, [wordIndex, wordOrder.length, levelItems, randomize]);
+  }, [wordIndex, wordOrder.length]);
 
   const handleTileClick = useCallback(() => {
-    if (!currentItem) return;
+    if (!currentItem || sessionFinished) return;
     if (soundEnabled && isSpeaking) return;
 
     if (step === STEP_SOURCE) {
@@ -174,6 +191,7 @@ function BasicWordsLearn() {
     markComplete,
     progressKey,
     advanceWord,
+    sessionFinished,
   ]);
 
   const handleUnlockAudio = useCallback(async () => {
@@ -194,7 +212,11 @@ function BasicWordsLearn() {
 
   return (
     <div className="basic-words-container">
-      <BackButton />
+      <BackButton
+        parentTo={levelsPath}
+        parentLabel={t('back.levels')}
+        parentAria={t('back.levelsAria')}
+      />
 
       {needsUnlock && (
         <SoundUnlockBanner onUnlock={handleUnlockAudio} isUnlocking={isUnlocking} />
@@ -209,29 +231,44 @@ function BasicWordsLearn() {
         </div>
       )}
 
-      <ProgressBar
-        className={sessionProgressClass}
-        value={sessionCurrent}
-        max={sessionTotal}
-        showLabel
-        label={t('progress.session', { current: sessionCurrent, total: sessionTotal })}
-      />
+      {sessionFinished ? (
+        <SessionComplete onReplay={replaySession} />
+      ) : (
+        <>
+          {soundEnabled && replaySpeech && (
+            <ListenButton
+              onClick={() => speakWithLang(
+                replaySpeech,
+                getSpeechLangForDir(dir, step === STEP_SOURCE ? 'source' : 'target')
+              )}
+            />
+          )}
 
-      <div className="basic-words-tiles">
-        <div
-          onClick={handleTileClick}
-          className={`basic-words-tile base-item-tile ${tileWaiting ? 'tile-waiting' : ''}`}
-        >
-          <span className="basic-words-source">
-            {getSourceLabel(currentItem, dir)}
-          </span>
-          <span
-            className={`basic-words-target ${showTarget ? '' : 'basic-words-target-hidden'}`}
-          >
-            {getTargetLabel(currentItem, dir)}
-          </span>
-        </div>
-      </div>
+          <ProgressBar
+            className={sessionProgressClass}
+            value={sessionCurrent}
+            max={sessionTotal}
+            showLabel
+            label={t('progress.session', { current: sessionCurrent, total: sessionTotal })}
+          />
+
+          <div className="basic-words-tiles">
+            <div
+              onClick={handleTileClick}
+              className={`basic-words-tile base-item-tile ${tileWaiting ? 'tile-waiting' : ''}`}
+            >
+              <span className="basic-words-source">
+                {getSourceLabel(currentItem, dir)}
+              </span>
+              <span
+                className={`basic-words-target ${showTarget ? '' : 'basic-words-target-hidden'}`}
+              >
+                {getTargetLabel(currentItem, dir)}
+              </span>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

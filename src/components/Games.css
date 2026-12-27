@@ -7,9 +7,8 @@
   --picture-unit: clamp(2.5rem, 12vw, 4.25rem);
 }
 
-.games > .back-button {
-  position: static;
-  display: inline-block;
+.games > .back-nav {
+  justify-content: center;
 }
 
 .games h1 {

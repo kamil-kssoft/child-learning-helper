@@ -1,5 +1,5 @@
 import { getLetterLabel } from './content';
-import { readingRounds, getFirstUnfinishedRound } from './firstReading';
+import { readingRounds, getFirstUnfinishedRound, getReadingChoices } from './firstReading';
 
 const letters = readingRounds.filter(({ kind }) => kind === 'letter');
 
@@ -33,13 +33,27 @@ it('moves from simple letter choices to syllables and then words with unique ans
   expect(syllables.length).toBeGreaterThanOrEqual(10);
   expect(words).toContainEqual(expect.objectContaining({ answer: 'mama', display: 'ma–ma' }));
   expect(readingRounds).toEqual([...letters, ...syllables, ...words]);
-  expect(readingRounds[0].choices).toHaveLength(2);
-  expect(readingRounds.at(-1).choices).toHaveLength(3);
   expect(new Set(readingRounds.map(({ id }) => id)).size).toBe(readingRounds.length);
-  for (const { choices, answer, speech } of readingRounds) {
-    expect(choices.filter((choice) => choice === answer)).toHaveLength(1);
-    expect(new Set(choices).size).toBe(choices.length);
+  for (const { answer, speech } of readingRounds) {
     expect(speech).toBeTruthy();
+    expect(answer).toBeTruthy();
+  }
+});
+
+it('builds quiz choices from the requested count and caps them at the available pool', () => {
+  expect(getReadingChoices(readingRounds[0], 2)).toHaveLength(2);
+  expect(getReadingChoices(readingRounds[0], 4)).toHaveLength(4);
+  expect(getReadingChoices(readingRounds[0], 6)).toHaveLength(6);
+  expect(getReadingChoices(readingRounds.at(-1), 6)).toHaveLength(3);
+
+  for (const round of readingRounds) {
+    for (const requested of [2, 4, 6]) {
+      const choices = getReadingChoices(round, requested);
+      expect(choices.filter((choice) => choice === round.answer)).toHaveLength(1);
+      expect(new Set(choices).size).toBe(choices.length);
+      expect(choices.length).toBeGreaterThanOrEqual(2);
+      expect(choices.length).toBeLessThanOrEqual(requested);
+    }
   }
 });
 

@@ -77,6 +77,9 @@ export const MEMORY_BOARDS = [
   { id: 'large', pairs: 8 },
 ];
 
+// Long enough to memorise both pictures before a missed pair turns back over.
+export const MEMORY_PEEK_MS = 1500;
+
 export function buildMemoryDeck(pairCount = MEMORY_BOARDS[0].pairs) {
   const pictures = shuffleArray(allPictures).slice(0, pairCount);
   return shuffleArray([...pictures, ...pictures]);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { buildGameRounds, buildMemoryDeck, gameModes, MEMORY_BOARDS } from '../config/games';
+import { buildGameRounds, buildMemoryDeck, gameModes, MEMORY_BOARDS, MEMORY_PEEK_MS } from '../config/games';
 import { getItemLabel } from '../config/content';
 import { useAudio } from '../hooks/useAudio';
 import { useFeedback } from '../hooks/useFeedback';
@@ -9,8 +9,11 @@ import { ISSUE_BLOCKED } from '../utils/audioPermissions';
 import { getSoundEnabled } from '../utils/audioSettings';
 import BackButton from './BackButton';
 import Feedback from './Feedback';
+import ListenButton from './ListenButton';
+import SessionComplete from './SessionComplete';
 import SoundPermissionMessage from './SoundPermissionMessage';
 import SoundUnlockBanner from './SoundUnlockBanner';
+import './ListenButton.css';
 import './Games.css';
 
 function speechAvailable() {
@@ -26,27 +29,13 @@ function Picture({ item, scale = 1 }) {
   </span>;
 }
 
-function Action({ icon, label, onClick, disabled }) {
-  return <button type="button" className="games-action" aria-label={label} onClick={onClick} disabled={disabled}>
-    <span aria-hidden="true">{icon}</span> {label}
-  </button>;
-}
-
 function GameInstruction({ text, audio, onListen, busy }) {
-  const t = useT();
   return <div className="games-instruction">
     <p>{text}</p>
-    {audio.soundEnabled && speechAvailable() && <Action icon="🔊" label={t('games.listen')}
-      disabled={busy} onClick={onListen || (() => audio.speak(text))} />}
+    {audio.soundEnabled && speechAvailable() && (
+      <ListenButton disabled={busy} onClick={onListen || (() => audio.speak(text))} />
+    )}
   </div>;
-}
-
-function Replay({ onReplay }) {
-  const t = useT();
-  return <>
-    <p className="games-finished" role="status">🎉 {t('games.finished')}</p>
-    <Action icon="🔄" label={t('games.replay')} onClick={onReplay} />
-  </>;
 }
 
 function Memory({ audio }) {
@@ -78,7 +67,7 @@ function MemoryBoard({ pairCount, audio, onReplay }) {
   const [matched, setMatched] = useState([]);
   const [open, setOpen] = useState([]);
   const [feedback, showFeedback] = useFeedback();
-  const done = matched.length === deck.length;
+  const [finished, setFinished] = useState(false);
   const { speak, soundEnabled, audioUnlocked } = audio;
 
   useEffect(() => {
@@ -86,6 +75,12 @@ function MemoryBoard({ pairCount, audio, onReplay }) {
       speak(t('games.memory.instruction'));
     }
   }, [speak, soundEnabled, audioUnlocked, t]);
+
+  useEffect(() => {
+    if (open.length !== 2) return undefined;
+    const timer = setTimeout(() => setOpen([]), MEMORY_PEEK_MS);
+    return () => clearTimeout(timer);
+  }, [open]);
 
   function flip(index) {
     if (open.length === 0) {
@@ -99,15 +94,13 @@ function MemoryBoard({ pairCount, audio, onReplay }) {
       const nextMatched = [...matched, ...pair];
       setMatched(nextMatched);
       setOpen([]);
-      if (nextMatched.length === deck.length) showFeedback('success');
+      if (nextMatched.length === deck.length) showFeedback('success', () => setFinished(true));
     } else {
       setOpen(pair);
     }
   }
 
-  function hideCards() {
-    setOpen([]);
-  }
+  if (finished) return <SessionComplete onReplay={onReplay} />;
 
   return <>
     <Feedback type={feedback} />
@@ -124,8 +117,6 @@ function MemoryBoard({ pairCount, audio, onReplay }) {
         </button>;
       })}
     </div>
-    {done && <Replay onReplay={onReplay} />}
-    {open.length === 2 && <Action icon="↩️" label={t('games.hideCards')} onClick={hideCards} />}
   </>;
 }
 
@@ -133,7 +124,7 @@ function QuizGame({ mode, audio, onReplay }) {
   const [rounds] = useState(() => buildGameRounds(mode.id));
   const [index, setIndex] = useState(0);
   const t = useT();
-  if (index >= rounds.length) return <Replay onReplay={onReplay} />;
+  if (index >= rounds.length) return <SessionComplete onReplay={onReplay} />;
 
   return <>
     <p className="games-counter" aria-label={t('games.task', { current: index + 1, total: rounds.length })}>
@@ -162,9 +153,9 @@ function QuizRound({ round, mode, audio, onNext, firstRound }) {
   const done = outcome === 'success';
   const instruction = t(`games.${id}.instruction`);
   const targetLabel = getItemLabel(round.target, locale);
-  const prompt = wordToPicture
-    ? (firstRound ? `${instruction} ${targetLabel}.` : targetLabel)
-    : (nameChoices && !firstRound ? '' : instruction);
+  const fullPrompt = wordToPicture ? `${instruction} ${targetLabel}.` : instruction;
+  const roundContent = wordToPicture ? targetLabel : '';
+  const prompt = firstRound ? fullPrompt : roundContent;
   const locked = done || (needsSound && promptState !== 'ready');
 
   const listen = useCallback(async (text, isPrompt) => {
@@ -221,7 +212,7 @@ function QuizRound({ round, mode, audio, onNext, firstRound }) {
   return <>
     <Feedback type={feedback} />
     <GameInstruction text={instruction} audio={audio}
-      busy={needsSound && promptState === 'pending'} onListen={needsSound ? () => listen(prompt || instruction, true) : undefined} />
+      busy={needsSound && promptState === 'pending'} onListen={needsSound ? () => listen(fullPrompt, true) : undefined} />
     {needsSound && promptState === 'failed' && <SoundPermissionMessage issue={audio.permissionIssue || ISSUE_BLOCKED} />}
     {nameChoices && <div className="games-prompt-picture" role="img" aria-label={getItemLabel(round.target, locale)}>
       <Picture item={round.target} />

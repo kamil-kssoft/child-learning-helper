@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useParams } from 'react-router-dom';
 import { useAudio } from '../hooks/useAudio';
-import { buildGameRounds } from '../config/games';
+import { buildGameRounds, MEMORY_PEEK_MS } from '../config/games';
 import Games from './Games';
 
 // CRA's Jest resolver does not support the router's package exports.
@@ -164,7 +164,7 @@ test('picture-to-word reads the instruction again after replaying the game', asy
     tap(button(`Wybieram: ${target.labels.pl}`));
     await act(async () => jest.advanceTimersByTime(1200));
   }
-  expect(container.textContent).toContain('Koniec zabawy.');
+  expect(container.textContent).toContain('Koniec.');
   tap(button('Zagraj jeszcze raz'));
   await act(async () => {});
   expect(audio.speak.mock.calls.at(-1)[0]).toBe('Spójrz na obrazek i wybierz pasujące słowo.');
@@ -199,7 +199,7 @@ test('word-to-picture reads the tap instruction on entry and only the word after
   await act(async () => finish({ ok: true }));
   expect(button(secondWord).disabled).toBe(false);
   await act(async () => button('Posłuchaj').click());
-  expect(audio.speak.mock.calls.at(-1)[0]).toBe(secondWord);
+  expect(audio.speak.mock.calls.at(-1)[0]).toBe(`Dotknij tego obrazka: ${secondWord}.`);
 });
 
 test('word-to-picture keeps a wrong answer on the same round and still advances after a later success', async () => {
@@ -229,7 +229,7 @@ test('word-to-picture reads the tap instruction again after replaying the game',
     tap(button(target.labels.pl));
     await act(async () => jest.advanceTimersByTime(1200));
   }
-  expect(container.textContent).toContain('Koniec zabawy.');
+  expect(container.textContent).toContain('Koniec.');
   tap(button('Zagraj jeszcze raz'));
   await act(async () => {});
   const replayWord = buildGameRounds('word-to-picture')[0].target.labels.pl;
@@ -330,7 +330,7 @@ test('Memory hides Brawo and Spróbuj after each pair and shows Brawo only after
   tap(cards[1]);
   expect(feedback.textContent).toBe('');
   expect(container.textContent).not.toContain('Spróbuj');
-  tap(button('Zakryj karty'));
+  act(() => jest.advanceTimersByTime(MEMORY_PEEK_MS));
   expect(feedback.textContent).toBe('');
 
   tap(cards[0]);
@@ -348,21 +348,30 @@ test('Memory hides Brawo and Spróbuj after each pair and shows Brawo only after
   expect(feedback.textContent).toContain('Brawo!');
 });
 
-test('Memory allows a missed pair to be turned back over and a finished board to be replayed', () => {
+test('Memory turns a missed pair back over by itself and replays a finished board', () => {
+  jest.useFakeTimers();
   openGame('memory');
   const cards = [...container.querySelectorAll('.games-memory button')];
   expect(cards).toHaveLength(12);
   tap(cards[0]);
   tap(cards[1]);
   expect(container.querySelector('.feedback-status').textContent).toBe('');
-  tap(button('Zakryj karty'));
+  act(() => jest.advanceTimersByTime(MEMORY_PEEK_MS - 1));
+  expect(cards[0].textContent).not.toBe('❔');
+  expect(cards[2].disabled).toBe(true);
+  act(() => jest.advanceTimersByTime(1));
   expect(cards[0].textContent).toBe('❔');
+  expect(cards[1].textContent).toBe('❔');
+  expect(cards[2].disabled).toBe(false);
 
   for (let i = 0; i < 6; i += 1) {
     tap(cards[i]);
     tap(cards[i + 6]);
   }
   expect(container.querySelector('.feedback-status').textContent).toContain('Brawo!');
+  expect(button('Zagraj jeszcze raz')).toBeUndefined();
+  act(() => jest.advanceTimersByTime(1200));
+  expect(container.querySelector('.session-complete').textContent).toContain('Koniec.');
   tap(button('Zagraj jeszcze raz'));
   expect([...container.querySelectorAll('.games-memory button')].map((card) => card.textContent))
     .toEqual(Array(12).fill('❔'));
@@ -370,6 +379,7 @@ test('Memory allows a missed pair to be turned back over and a finished board to
 });
 
 test('Memory can switch to a larger board and starts a fresh game', () => {
+  jest.useFakeTimers();
   openGame('memory');
   expect(container.querySelectorAll('.games-memory button')).toHaveLength(12);
   expect(button('Mniejsza plansza').getAttribute('aria-pressed')).toBe('true');
@@ -386,6 +396,9 @@ test('Memory can switch to a larger board and starts a fresh game', () => {
     tap(cards[i + 8]);
   }
   expect(container.querySelector('.feedback-status').textContent).toContain('Brawo!');
+  expect(button('Zagraj jeszcze raz')).toBeUndefined();
+  act(() => jest.advanceTimersByTime(1200));
+  expect(container.querySelector('.session-complete').textContent).toContain('Koniec.');
   tap(button('Zagraj jeszcze raz'));
   expect([...container.querySelectorAll('.games-memory button')]).toHaveLength(16);
   expect(button('Większa plansza').getAttribute('aria-pressed')).toBe('true');
@@ -464,7 +477,7 @@ test('odd-one-out reads the instruction again after replaying the game', async (
     tap(button(target.labels.pl));
     await act(async () => jest.advanceTimersByTime(1200));
   }
-  expect(container.textContent).toContain('Koniec zabawy.');
+  expect(container.textContent).toContain('Koniec.');
   tap(button('Zagraj jeszcze raz'));
   await act(async () => {});
   expect(audio.speak.mock.calls.at(-1)[0]).toBe('Wskaż obrazek, który nie pasuje do reszty.');
@@ -547,7 +560,7 @@ test('size reads the instruction again after replaying the game', async () => {
     solveSizeRound(target.labels.pl);
     await act(async () => jest.advanceTimersByTime(1200));
   }
-  expect(container.textContent).toContain('Koniec zabawy.');
+  expect(container.textContent).toContain('Koniec.');
   tap(button('Zagraj jeszcze raz'));
   await act(async () => {});
   expect(audio.speak.mock.calls.at(-1)[0]).toBe('Dotykaj obrazków od najmniejszego do największego.');

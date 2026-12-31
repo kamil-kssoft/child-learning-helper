@@ -79,7 +79,6 @@
   font-size: 1.15rem;
 }
 
-.games-action > span,
 .games-hint {
   font-size: 1.6rem;
 }
@@ -204,9 +203,4 @@
 .games-status {
   min-height: 1.75rem;
   margin-bottom: 0.35rem;
-}
-
-.games-finished {
-  font-size: 1.5rem;
-  font-weight: 700;
 }

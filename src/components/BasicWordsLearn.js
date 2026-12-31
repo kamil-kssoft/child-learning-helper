@@ -11,8 +11,6 @@ import {
   getLevelProgressKey,
 } from '../config/basicWords';
 import { shuffleArray } from '../utils/arrayUtils';
-import { getSoundEnabled, getSpeechRate } from '../utils/audioSettings';
-import { speakText } from '../utils/speech';
 import { useLearningProgress } from '../hooks/useLearningProgress';
 import BackButton from './BackButton';
 import ListenButton from './ListenButton';
@@ -25,10 +23,6 @@ import './BaseItem.css';
 import './ProgressBar.css';
 import './BasicWords.css';
 import './ListenButton.css';
-
-const STEP_SOURCE = 'source';
-const STEP_REVEAL = 'reveal';
-const STEP_TARGET_AUDIO = 'target_audio';
 
 function buildWordOrder(levelItems, randomize) {
   const list = [...levelItems];
@@ -46,32 +40,28 @@ function BasicWordsLearn() {
   const levelItems = useMemo(() => getBasicWordsForLevel(level), [level]);
   const [wordOrder, setWordOrder] = useState(() => buildWordOrder(levelItems, randomize));
   const [wordIndex, setWordIndex] = useState(0);
-  const [step, setStep] = useState(STEP_SOURCE);
+  const [revealed, setRevealed] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [sessionFinished, setSessionFinished] = useState(false);
 
   const { markComplete } = useLearningProgress();
   const progressKey = useMemo(() => getLevelProgressKey(dir, level), [dir, level]);
-  const speakCancelRef = useRef(false);
+  const speechRequest = useRef(null);
 
   const {
+    speak,
+    soundEnabled,
     unlockAudio,
     audioUnlocked,
     permissionIssue,
     clearPermissionIssue,
   } = useAudio();
 
-  const soundEnabled = getSoundEnabled();
   const needsUnlock = soundEnabled && !audioUnlocked;
   const currentItem = wordOrder[wordIndex];
-  const showTarget = step === STEP_REVEAL || step === STEP_TARGET_AUDIO;
+  const visibleSide = revealed ? 'target' : 'source';
   const levelsPath = `/basic-words?dir=${dir}&randomize=${randomize ? 1 : 0}`;
-  const replaySpeech = currentItem
-    ? (step === STEP_SOURCE
-      ? getSourceLabel(currentItem, dir)
-      : getTargetLabel(currentItem, dir))
-    : '';
   const sessionCurrent = wordIndex + 1;
   const sessionTotal = WORDS_PER_LEVEL;
 
@@ -82,76 +72,45 @@ function BasicWordsLearn() {
     .filter(Boolean)
     .join(' ');
 
-  const speakWithLang = useCallback(async (text, lang) => {
-    if (!text || !soundEnabled) return;
+  const speakSide = useCallback(async (side) => {
+    speechRequest.current?.abort();
+    const controller = new AbortController();
+    speechRequest.current = controller;
     setIsSpeaking(true);
-    speakCancelRef.current = false;
-    const result = await speakText(text, {
-      enabled: soundEnabled,
-      rate: getSpeechRate(),
-      lang,
-    });
-    if (!speakCancelRef.current) {
-      setIsSpeaking(false);
-    }
-    return result;
-  }, [soundEnabled]);
+    await speak(
+      side === 'source' ? getSourceLabel(currentItem, dir) : getTargetLabel(currentItem, dir),
+      { lang: getSpeechLangForDir(dir, side) },
+      { signal: controller.signal }
+    );
+    if (controller.signal.aborted) return;
+    speechRequest.current = null;
+    setIsSpeaking(false);
+  }, [currentItem, dir, speak]);
 
   useEffect(() => {
     setWordOrder(buildWordOrder(levelItems, randomize));
     setWordIndex(0);
-    setStep(STEP_SOURCE);
+    setRevealed(false);
     setSessionFinished(false);
   }, [levelItems, randomize, dir, level]);
 
   useEffect(() => {
-    if (sessionFinished || !currentItem || step !== STEP_SOURCE) return;
-    if (!soundEnabled || !audioUnlocked) return;
+    if (sessionFinished || !currentItem || !soundEnabled || !audioUnlocked) return undefined;
 
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      speakWithLang(getSourceLabel(currentItem, dir), getSpeechLangForDir(dir, 'source')).then(
-        () => {
-          if (!cancelled) setIsSpeaking(false);
-        }
-      );
-    }, 300);
-
+    const timer = setTimeout(() => speakSide(visibleSide), revealed ? 100 : 300);
     return () => {
-      cancelled = true;
-      speakCancelRef.current = true;
       clearTimeout(timer);
+      speechRequest.current?.abort();
+      speechRequest.current = null;
       window.speechSynthesis?.cancel();
       setIsSpeaking(false);
     };
-  }, [sessionFinished, currentItem, step, dir, soundEnabled, audioUnlocked, speakWithLang]);
-
-  useEffect(() => {
-    if (sessionFinished || !currentItem || step !== STEP_TARGET_AUDIO) return;
-    if (!soundEnabled || !audioUnlocked) return;
-
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      speakWithLang(getTargetLabel(currentItem, dir), getSpeechLangForDir(dir, 'target')).then(
-        () => {
-          if (!cancelled) setIsSpeaking(false);
-        }
-      );
-    }, 100);
-
-    return () => {
-      cancelled = true;
-      speakCancelRef.current = true;
-      clearTimeout(timer);
-      window.speechSynthesis?.cancel();
-      setIsSpeaking(false);
-    };
-  }, [sessionFinished, currentItem, step, dir, soundEnabled, audioUnlocked, speakWithLang]);
+  }, [sessionFinished, currentItem, revealed, visibleSide, soundEnabled, audioUnlocked, speakSide]);
 
   const replaySession = useCallback(() => {
     setWordOrder(buildWordOrder(levelItems, randomize));
     setWordIndex(0);
-    setStep(STEP_SOURCE);
+    setRevealed(false);
     setSessionFinished(false);
   }, [levelItems, randomize]);
 
@@ -162,37 +121,20 @@ function BasicWordsLearn() {
       return;
     }
     setWordIndex(nextIndex);
-    setStep(STEP_SOURCE);
+    setRevealed(false);
   }, [wordIndex, wordOrder.length]);
 
   const handleTileClick = useCallback(() => {
     if (!currentItem || sessionFinished) return;
-    if (soundEnabled && isSpeaking) return;
 
-    if (step === STEP_SOURCE) {
-      setStep(STEP_REVEAL);
+    if (!revealed) {
+      setRevealed(true);
       return;
     }
 
-    if (step === STEP_REVEAL) {
-      setStep(STEP_TARGET_AUDIO);
-      return;
-    }
-
-    if (step === STEP_TARGET_AUDIO) {
-      markComplete(progressKey, currentItem.key);
-      advanceWord();
-    }
-  }, [
-    currentItem,
-    soundEnabled,
-    isSpeaking,
-    step,
-    markComplete,
-    progressKey,
-    advanceWord,
-    sessionFinished,
-  ]);
+    markComplete(progressKey, currentItem.key);
+    advanceWord();
+  }, [currentItem, sessionFinished, revealed, markComplete, progressKey, advanceWord]);
 
   const handleUnlockAudio = useCallback(async () => {
     setIsUnlocking(true);
@@ -235,14 +177,7 @@ function BasicWordsLearn() {
         <SessionComplete onReplay={replaySession} />
       ) : (
         <>
-          {soundEnabled && replaySpeech && (
-            <ListenButton
-              onClick={() => speakWithLang(
-                replaySpeech,
-                getSpeechLangForDir(dir, step === STEP_SOURCE ? 'source' : 'target')
-              )}
-            />
-          )}
+          {soundEnabled && <ListenButton onClick={() => speakSide(visibleSide)} />}
 
           <ProgressBar
             className={sessionProgressClass}
@@ -261,7 +196,7 @@ function BasicWordsLearn() {
                 {getSourceLabel(currentItem, dir)}
               </span>
               <span
-                className={`basic-words-target ${showTarget ? '' : 'basic-words-target-hidden'}`}
+                className={`basic-words-target ${revealed ? '' : 'basic-words-target-hidden'}`}
               >
                 {getTargetLabel(currentItem, dir)}
               </span>

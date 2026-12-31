@@ -56,7 +56,7 @@ export function useAudio() {
       ...options,
       enabled: getSoundEnabled(),
       rate: getSpeechRate(),
-      lang: speechLang,
+      lang: options?.lang || speechLang,
       signal,
     });
 

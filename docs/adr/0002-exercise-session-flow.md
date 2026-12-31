@@ -14,7 +14,7 @@ Nowa gra albo ćwiczenie zaczyna się od razu od pierwszej rundy. Nie dodawaj ob
 
 Wspólny rytm rundy:
 
-1. **Start rundy.** Gdy dźwięk jest włączony i odblokowany, odczytaj polecenie albo treść rundy automatycznie. `ListenButton` („Posłuchaj”) powtarza ten sam tekst. Odpowiedź i odsłuch zostają osobnymi przyciskami.
+1. **Start rundy.** Gdy dźwięk jest włączony i odblokowany, pierwsza runda sesji odczytuje automatycznie pełne polecenie z treścią rundy, a kolejne samą treść (np. słowo albo godzinę). Gdy polecenie się zmienia, np. w matematyce albo przy przejściu od liter do sylab, odczytaj je ponownie. `ListenButton` („Posłuchaj”) zawsze powtarza pełne polecenie z treścią rundy. Odpowiedź i odsłuch zostają osobnymi przyciskami.
 2. **Odpowiedź.** Błąd zostawia dziecko w tej samej rundzie i pozwala spróbować ponownie. W trybie nauki tapnięcie karty zapisuje postęp, jeśli kurs go prowadzi, i od razu przechodzi dalej. W quizie poprawna odpowiedź pokazuje `Feedback` i po czasie komunikatu przechodzi dalej sama.
 3. **Koniec sesji.** Po ostatniej rundzie pokaż `SessionComplete` z „Zagraj jeszcze raz”. Powtórka zaczyna nową sesję i nie kasuje zapisanego postępu kursu.
 4. **Nawigacja.** Każdy ekran ćwiczenia ma `BackButton` z „Menu”. Gdy istnieje lista nadrzędna (zabawy, poziomy słówek), pokaż też powrót do niej.
@@ -26,8 +26,8 @@ Domyślnie audio jest dodatkiem. Wyjątek `needsSound` zostaje tylko dla zabaw, 
 ## Wyjątki już istniejących gier
 
 - Zabawy z listy `/games` mogą mieć własny układ odpowiedzi, ale nadal zaczynają się od rundy, przechodzą dalej same po sukcesie, kończą się powtórką i mają Menu oraz powrót do listy zabaw.
-- Memory pokazuje Brawo dopiero po odkryciu całej planszy. Po jednej parze nie ma etykiety Brawo ani Spróbuj jeszcze raz.
-- Podstawowe słówka mają własny cykl karty i listę poziomów jako ekran nadrzędny. Nadal kończą poziom przez `SessionComplete`.
+- Memory pokazuje Brawo dopiero po odkryciu całej planszy. Po jednej parze nie ma etykiety Brawo ani Spróbuj jeszcze raz. Nietrafiona para zakrywa się sama po 1,5 s (`MEMORY_PEEK_MS`).
+- Podstawowe słówka mają kartę na dwa tapnięcia: pierwsze odsłania i czyta tłumaczenie, drugie przechodzi dalej. Tapnięcie działa także w trakcie odczytu. Lista poziomów jest ekranem nadrzędnym. Nadal kończą poziom przez `SessionComplete`.
 - Matematyka obrazkowa i zegary mają sesję 10 rund (`SESSION_ROUNDS`) i własne przełączniki poziomu. Nie zapisują postępu w menu.
 
 Nowy wyjątek dopisz w ADR, zanim gra odejdzie od tego przebiegu.

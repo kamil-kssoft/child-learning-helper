@@ -177,6 +177,36 @@ it('reads each answer result only once', () => {
   expect(spoken()).toEqual(['Brawo!']);
 });
 
+it('quiz reads the instruction at the start and when it changes, then only the round content', () => {
+  jest.useFakeTimers();
+  setAudioUnlocked(true);
+  const spoken = () => speakText.mock.calls.map(([text]) => text);
+  const answerRound = (answer) => {
+    speakText.mockClear();
+    tap(answer);
+    act(() => jest.advanceTimersByTime(1200));
+  };
+  mount(undefined, quizPath());
+  expect(spoken()).toEqual(['Wybierz pierwszą literę. ananas.']);
+  answerRound('A');
+  expect(spoken()).toEqual(['Brawo!', 'oko.']);
+  tap('🔊 Posłuchaj');
+  expect(spoken().at(-1)).toBe('Wybierz pierwszą literę. oko.');
+
+  act(() => root.unmount());
+  speakText.mockClear();
+  const beforeLastLetter = readingRounds.findIndex(({ id }) => id === 'letter:V');
+  for (const { id } of readingRounds.slice(0, beforeLastLetter)) markItemComplete(FIRST_READING_PROGRESS, id);
+  mount(undefined, quizPath());
+  expect(spoken()).toEqual(['Wskaż małą literę.']);
+  answerRound('v');
+  expect(spoken()).toEqual(['Brawo!']);
+  answerRound('x');
+  expect(spoken()).toEqual(['Brawo!', 'Wybierz sylabę. ma.']);
+  answerRound('ma');
+  expect(spoken()).toEqual(['Brawo!', 'la.']);
+});
+
 it('can be replayed after completion without resetting stored progress', () => {
   setSoundEnabled(false);
   for (const { id } of readingRounds) markItemComplete(FIRST_READING_PROGRESS, id);

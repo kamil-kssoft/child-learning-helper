@@ -48,7 +48,10 @@ function ClockExercise({ kind, direction }) {
     speak, soundEnabled, audioUnlocked, unlockAudio, permissionIssue, clearPermissionIssue,
   } = useAudio();
   const [level, setLevel] = useState(CLOCK_LEVELS[0]);
-  const [round, setRound] = useState(() => createClockRound(CLOCK_LEVELS[0], undefined, direction));
+  const [round, setRound] = useState(() => ({
+    ...createClockRound(CLOCK_LEVELS[0], undefined, direction),
+    first: true,
+  }));
   const [solved, setSolved] = useState(false);
   const [completed, setCompleted] = useState(0);
   const [finished, setFinished] = useState(false);
@@ -57,7 +60,9 @@ function ClockExercise({ kind, direction }) {
   const fromClock = direction === 'clock-to-text';
   const words = (time) => getClockTimeWords(time, locale);
   const prompt = t(`clocks.prompt.${direction}`);
-  const spokenPrompt = fromClock ? prompt : `${prompt} ${words(round.target)}`;
+  const roundContent = fromClock ? '' : words(round.target);
+  const fullPrompt = [prompt, roundContent].filter(Boolean).join(' ');
+  const spokenPrompt = round.first ? fullPrompt : roundContent;
   function faceLabel(time) {
     if (kind === 'digital') return t('clocks.digital.face', { time: formatClockTime(time) });
 
@@ -74,7 +79,7 @@ function ClockExercise({ kind, direction }) {
 
   function startRound(nextLevel, resetSession = false) {
     setLevel(nextLevel);
-    setRound(createClockRound(nextLevel, round.target, direction));
+    setRound({ ...createClockRound(nextLevel, round.target, direction), first: resetSession });
     setSolved(false);
     if (resetSession) {
       setCompleted(0);
@@ -87,8 +92,8 @@ function ClockExercise({ kind, direction }) {
   }
 
   useEffect(() => {
-    if (!finished && soundEnabled && audioUnlocked) speak(spokenPrompt);
-  }, [finished, spokenPrompt, speak, soundEnabled, audioUnlocked]);
+    if (!finished && spokenPrompt && soundEnabled && audioUnlocked) speak(spokenPrompt);
+  }, [finished, round, spokenPrompt, speak, soundEnabled, audioUnlocked]);
 
   function choose(index) {
     if (solved || finished) return;
@@ -141,7 +146,7 @@ function ClockExercise({ kind, direction }) {
     ) : (
       <>
     <h2>{prompt}</h2>
-    {soundEnabled && <ListenButton onClick={() => speak(spokenPrompt)} />}
+    {soundEnabled && <ListenButton onClick={() => speak(fullPrompt)} />}
     <p className="clock-counter">{t('progress.session', { current: Math.min(solved ? completed : completed + 1, SESSION_ROUNDS), total: SESSION_ROUNDS })}</p>
     <div className="clock-prompt">
       {fromClock ? (

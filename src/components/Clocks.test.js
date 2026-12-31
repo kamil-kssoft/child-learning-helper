@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from '../App';
+import { setAudioUnlocked } from '../utils/audioSettings';
 import { speakText } from '../utils/speech';
 
 jest.mock('react-router-dom', () => {
@@ -17,6 +18,7 @@ let random;
 beforeEach(() => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   localStorage.clear();
+  sessionStorage.clear();
   speakText.mockClear();
   random = jest.spyOn(Math, 'random');
   container = document.createElement('div');
@@ -134,4 +136,29 @@ test('clocks finish after ten rounds and can be replayed', () => {
   expect(container.textContent).toContain('Koniec.');
   tap(button('Zagraj jeszcze raz'));
   expect(container.querySelector('.clock-counter').textContent).toBe('1 / 10');
+});
+
+test.each([
+  ['clock-to-text', 'Które słowa pasują do godziny na zegarze?', '', ''],
+  ['text-to-clock', 'Który zegar pokazuje tę godzinę?', 'dwunasta', 'pierwsza'],
+])('%s reads the instruction only at the start of a session, and Listen repeats all of it', (direction, instruction, first, second) => {
+  jest.useFakeTimers();
+  random.mockReturnValue(0);
+  setAudioUnlocked(true);
+  const spoken = () => speakText.mock.calls.map(([text]) => text);
+  const full = (time) => [instruction, time].filter(Boolean).join(' ');
+  open(`/clocks/digital/${direction}`);
+  expect(spoken()).toEqual([full(first)]);
+
+  speakText.mockClear();
+  tap(button(direction === 'clock-to-text' ? 'dwunasta' : 'Zegar cyfrowy: 12:00'));
+  act(() => jest.advanceTimersByTime(1200));
+  expect(spoken()).toEqual(['Brawo!', second].filter(Boolean));
+  tap(button('Posłuchaj'));
+  expect(spoken().at(-1)).toBe(full(second));
+
+  speakText.mockClear();
+  tap(button('Połówki'));
+  expect(spoken()).toHaveLength(1);
+  expect(spoken()[0]).toContain(instruction);
 });

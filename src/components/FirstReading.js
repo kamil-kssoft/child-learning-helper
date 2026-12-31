@@ -30,6 +30,10 @@ function requestedCount() {
   return Number.isFinite(parsed) ? parsed : 1;
 }
 
+function taskOf(round) {
+  return round?.mode || round?.kind;
+}
+
 function learnSpeech(round) {
   return `${[round.speech, round.word].filter(Boolean).join('. ')}.`;
 }
@@ -43,6 +47,7 @@ function ReadingCourse() {
   const [index, setIndex] = useState(() =>
     getFirstUnfinishedRound(loadProgress()[FIRST_READING_PROGRESS] || [])
   );
+  const [startIndex, setStartIndex] = useState(index);
   const [selection, setSelection] = useState(null);
   const [feedback, showFeedback] = useFeedback(index);
   const [unlocking, setUnlocking] = useState(false);
@@ -50,7 +55,7 @@ function ReadingCourse() {
   const speechRequest = useRef(null);
   const { speak, soundEnabled, audioUnlocked, unlockAudio, permissionIssue, clearPermissionIssue } = useAudio();
   const round = readingRounds[index];
-  const instruction = round ? t(`reading.${round.mode || round.kind}`) : t('reading.done');
+  const instruction = round ? t(`reading.${taskOf(round)}`) : t('reading.done');
   const cueSpeech = !round
     ? ''
     : isQuizMode
@@ -61,6 +66,8 @@ function ReadingCourse() {
     : isQuizMode
       ? (cueSpeech ? `${instruction} ${cueSpeech}.` : instruction)
       : learnSpeech(round);
+  const instructionIsNew = index === startIndex || taskOf(readingRounds[index - 1]) !== taskOf(round);
+  const spokenPrompt = !isQuizMode || instructionIsNew ? prompt : (cueSpeech && `${cueSpeech}.`);
   const choices = round && isQuizMode ? getReadingChoices(round, count) : [];
   const hasAudio = soundEnabled && audioUnlocked;
   const showTextCue = !hasAudio || cueFailed;
@@ -81,12 +88,12 @@ function ReadingCourse() {
   }, [index]);
 
   useEffect(() => {
-    if (round && hasAudio) speakCue(prompt);
+    if (round && hasAudio && spokenPrompt) speakCue(spokenPrompt);
     return () => {
       speechRequest.current?.abort();
       speechRequest.current = null;
     };
-  }, [round, hasAudio, prompt, speakCue]);
+  }, [round, hasAudio, spokenPrompt, speakCue]);
 
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
@@ -103,6 +110,11 @@ function ReadingCourse() {
 
   function advance() {
     goTo(index + 1 < readingRounds.length ? index + 1 : -1);
+  }
+
+  function replay() {
+    setStartIndex(0);
+    goTo(0);
   }
 
   function learnAdvance() {
@@ -142,7 +154,7 @@ function ReadingCourse() {
         <SoundPermissionMessage issue={permissionIssue} onDismiss={clearPermissionIssue} />
       )}
       {!round ? (
-        <SessionComplete onReplay={() => goTo(0)} message={t('reading.done')} />
+        <SessionComplete onReplay={replay} message={t('reading.done')} />
       ) : (
         <>
           {isQuizMode && <p>{instruction}</p>}

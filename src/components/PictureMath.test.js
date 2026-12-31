@@ -71,6 +71,7 @@ const feedback = () => container.querySelector('.feedback-status').textContent;
 
 test('the Maths tile leads to touch rounds, supports retry, and keeps progress only until leaving', async () => {
   jest.useFakeTimers();
+  localStorage.setItem('speechRate', '1.2');
   await act(async () => root.render(<App />));
   const tile = container.querySelector('a[href="/math"]');
   expect(tile.textContent).toContain('Matematyka');
@@ -81,7 +82,7 @@ test('the Maths tile leads to touch rounds, supports retry, and keeps progress o
 
   const prompt = container.querySelector('h2').textContent;
   await click(button('Posłuchaj polecenia'));
-  expect(speakText).toHaveBeenLastCalledWith(prompt, { enabled: true, rate: 0.85, lang: 'pl-PL' });
+  expect(speakText).toHaveBeenLastCalledWith(prompt, { enabled: true, rate: 1.2, lang: 'pl-PL' });
   await click(button('3'));
   expect(feedback()).toContain('Spróbuj jeszcze raz!');
   expect(status()).toContain('1 / 10');
@@ -146,9 +147,8 @@ test('screen readers can count individual apples and get the contents of both co
   }
 });
 
-test('the manual level includes zero and speech uses the saved sound settings', async () => {
+test('the manual level includes zero and sound off hides the listen button', async () => {
   localStorage.setItem('soundEnabled', 'false');
-  localStorage.setItem('speechRate', '1.2');
   window.history.replaceState(null, '', '/math');
   await act(async () => root.render(<App />));
   expect(container.querySelector('[aria-label="0"]')).toBeNull();
@@ -157,10 +157,10 @@ test('the manual level includes zero and speech uses the saved sound settings', 
   const emptyBasket = container.querySelector('[role="img"][aria-label="Pusty koszyk"]');
   expect(emptyBasket).not.toBeNull();
   expect(emptyBasket.closest('[aria-hidden="true"], [hidden]')).toBeNull();
-  await click(button('Posłuchaj polecenia'));
-  expect(speakText).toHaveBeenLastCalledWith(expect.any(String), { enabled: false, rate: 1.2, lang: 'pl-PL' });
+  expect(container.querySelector('.listen-button')).toBeNull();
   await click(button('0'));
   expect(status()).toContain('1 / 10');
+  expect(speakText).not.toHaveBeenCalled();
 });
 
 test('each answer result is read only once', async () => {

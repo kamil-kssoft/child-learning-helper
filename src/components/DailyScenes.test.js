@@ -77,3 +77,20 @@ test('daily scenes read each answer result only once', () => {
   tap(right);
   expect(speakText.mock.calls.map(([text]) => text)).toEqual(['Brawo!']);
 });
+
+test('daily scenes keep the advice visible and hide listen buttons when sound is off', () => {
+  const advice = 'Możesz też porozmawiać o tym z opiekunem.';
+  const listenButtons = () => [...container.querySelectorAll('button')].filter((button) => button.textContent.includes('🔊'));
+  act(() => root.render(<App />));
+  expect(container.textContent).toContain(advice);
+  expect(listenButtons()).toHaveLength(0);
+  tap(container.querySelector('.daily-choice'));
+  expect(container.textContent).toContain(advice);
+
+  act(() => root.unmount());
+  setSoundEnabled(true);
+  setAudioUnlocked(true);
+  root = createRoot(container);
+  act(() => root.render(<App />));
+  expect(listenButtons()).toHaveLength(1 + dailyScenes[0].options.length);
+});

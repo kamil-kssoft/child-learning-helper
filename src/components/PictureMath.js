@@ -152,7 +152,7 @@ function PictureMath() {
       ) : (
         <>
       <h2>{prompt}</h2>
-      <ListenButton label={t('math.listen')} onClick={() => speak(prompt)} />
+      {soundEnabled && <ListenButton label={t('math.listen')} onClick={() => speak(prompt)} />}
       {soundEnabled && (
         <SoundPermissionMessage issue={permissionIssue} onDismiss={clearPermissionIssue} />
       )}

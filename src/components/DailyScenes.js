@@ -87,16 +87,16 @@ function SceneSet({ week }) {
         <p className="daily-counter">{t('progress.session', { current: index + 1, total: scenes.length })}</p>
         <div className="daily-picture" aria-hidden="true">{scene.picture}</div>
         <p>{question}</p>
-        <ListenButton label={m.listen} onClick={() => speak(question)} />
+        {soundEnabled && <ListenButton label={m.listen} onClick={() => speak(question)} />}
         <div className="daily-options">
           {scene.options.map((option, i) => <div className="daily-option" key={i}>
             <button type="button" className="daily-choice" disabled={solved} onClick={() => select(i)} aria-label={`${m.choose}: ${option.label[locale]}`}>
               <span aria-hidden="true">{option.picture}</span><small>{option.label[locale]}</small>
             </button>
-            <button type="button" onClick={() => speak(option.label[locale])} aria-label={`${m.listen}: ${option.label[locale]}`}>🔊</button>
+            {soundEnabled && <button type="button" onClick={() => speak(option.label[locale])} aria-label={`${m.listen}: ${option.label[locale]}`}>🔊</button>}
           </div>)}
         </div>
-        {solved && <p>{m.advice}</p>}
+        <p>{m.advice}</p>
       </>
     )}
   </main>;

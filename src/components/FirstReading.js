@@ -66,21 +66,14 @@ function ReadingCourse() {
   const showTextCue = !hasAudio || cueFailed;
   const needsUnlock = soundEnabled && !audioUnlocked;
 
-  const speakReading = useCallback(async (text, isCue = false) => {
-    const previous = speechRequest.current;
-    if (!isCue && previous?.isCue) {
-      // Feedback replaces the pending audio cue, so keep the prompt available as text.
-      setCueFailed(true);
-    }
-    previous?.controller.abort();
+  const speakCue = useCallback(async (text) => {
+    speechRequest.current?.abort();
     const controller = new AbortController();
-    speechRequest.current = { controller, isCue };
+    speechRequest.current = controller;
     const result = await speak(text, undefined, { signal: controller.signal });
     if (controller.signal.aborted) return;
     speechRequest.current = null;
-    if (isCue && result) {
-      setCueFailed(!result.ok);
-    }
+    if (result) setCueFailed(!result.ok);
   }, [speak]);
 
   useEffect(() => {
@@ -88,12 +81,12 @@ function ReadingCourse() {
   }, [index]);
 
   useEffect(() => {
-    if (round && hasAudio) speakReading(prompt, true);
+    if (round && hasAudio) speakCue(prompt);
     return () => {
-      speechRequest.current?.controller.abort();
+      speechRequest.current?.abort();
       speechRequest.current = null;
     };
-  }, [round, hasAudio, prompt, speakReading]);
+  }, [round, hasAudio, prompt, speakCue]);
 
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
@@ -124,7 +117,12 @@ function ReadingCourse() {
     if (correct) markComplete(FIRST_READING_PROGRESS, round.id);
     setSelection({ correct, choice });
     showFeedback(correct ? 'success' : 'wrong', correct ? advance : undefined);
-    if (soundEnabled) speakReading(t(correct ? 'feedback.success' : 'feedback.wrongSpeech'));
+    if (speechRequest.current) {
+      // Feedback replaces the pending audio cue, so keep the prompt available as text.
+      speechRequest.current.abort();
+      speechRequest.current = null;
+      setCueFailed(true);
+    }
   }
 
   return (
@@ -149,7 +147,7 @@ function ReadingCourse() {
         <>
           {isQuizMode && <p>{instruction}</p>}
           {soundEnabled && (
-            <ListenButton onClick={() => speakReading(prompt, true)} />
+            <ListenButton onClick={() => speakCue(prompt)} />
           )}
           {isQuizMode ? (
             <>

@@ -108,3 +108,18 @@ test('quiz mode repeats the prompt, retries, auto-advances, and ends the session
   }
   expect(container.textContent).toContain('Koniec.');
 });
+
+test('quiz mode reads each answer result only once', () => {
+  jest.useFakeTimers();
+  setSoundEnabled(true);
+  setAudioUnlocked(true);
+  window.history.replaceState(null, '', '/colors?a=1&count=2&randomize=0');
+  act(() => root.render(<App />));
+  const right = tileForLabel(container.querySelector('.quiz-prompt').textContent);
+  const spoken = (label) => speakText.mock.calls.filter(([text]) => text === label);
+  tap(tiles().find((tile) => tile !== right));
+  expect(spoken('Spróbuj jeszcze raz')).toHaveLength(1);
+  act(() => jest.advanceTimersByTime(800));
+  tap(right);
+  expect(spoken('Brawo!')).toHaveLength(1);
+});

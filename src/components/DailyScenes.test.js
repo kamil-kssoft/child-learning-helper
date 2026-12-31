@@ -3,12 +3,14 @@ import { createRoot } from 'react-dom/client';
 import App from '../App';
 import { dailyScenes } from '../config/dailyScenes';
 import { loadProgress } from '../utils/learningProgress';
-import { setSoundEnabled } from '../utils/audioSettings';
+import { setAudioUnlocked, setSoundEnabled } from '../utils/audioSettings';
+import { speakText } from '../utils/speech';
 
 jest.mock('react-router-dom', () => {
   global.TextEncoder ??= require('util').TextEncoder;
   return jest.requireActual('react-router');
 }, { virtual: true });
+jest.mock('../utils/speech', () => ({ speakText: jest.fn() }));
 jest.mock('./PwaInstallBanner', () => () => null);
 
 let root;
@@ -17,6 +19,7 @@ let container;
 beforeEach(() => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   localStorage.clear();
+  sessionStorage.clear();
   setSoundEnabled(false);
   window.history.replaceState(null, '', '/daily-scenes');
   window.matchMedia = jest.fn(() => ({ matches: false }));
@@ -60,4 +63,17 @@ test('daily scenes retry, auto-advance, save progress, and finish the set', () =
   expect(container.textContent).toContain('Koniec.');
   tap([...container.querySelectorAll('button')].find((button) => button.textContent === 'Zagraj jeszcze raz'));
   expect(container.textContent).toContain('1 / 11');
+});
+
+test('daily scenes read each answer result only once', () => {
+  setSoundEnabled(true);
+  setAudioUnlocked(true);
+  act(() => root.render(<App />));
+  const [right, wrong] = container.querySelectorAll('.daily-choice');
+  speakText.mockClear();
+  tap(wrong);
+  expect(speakText.mock.calls.map(([text]) => text)).toEqual(['Spróbuj jeszcze raz']);
+  speakText.mockClear();
+  tap(right);
+  expect(speakText.mock.calls.map(([text]) => text)).toEqual(['Brawo!']);
 });

@@ -112,7 +112,6 @@ function PictureMath() {
     } else {
       showFeedback('wrong');
     }
-    speak(t(correct ? 'feedback.success' : 'feedback.wrongSpeech'));
   }
 
   function moveApple(change) {

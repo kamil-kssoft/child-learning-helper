@@ -162,3 +162,15 @@ test('the manual level includes zero and speech uses the saved sound settings', 
   await click(button('0'));
   expect(status()).toContain('1 / 10');
 });
+
+test('each answer result is read only once', async () => {
+  window.history.replaceState(null, '', '/math');
+  await act(async () => root.render(<App />));
+  const spoken = () => speakText.mock.calls.map(([text]) => text);
+  speakText.mockClear();
+  await click(button('3'));
+  expect(spoken()).toEqual(['Spróbuj jeszcze raz']);
+  speakText.mockClear();
+  await click(button('1'));
+  expect(spoken()).toEqual(['Brawo!']);
+});

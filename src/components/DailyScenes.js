@@ -62,7 +62,6 @@ function SceneSet({ week }) {
       setIndex(index + 1);
       setSolved(false);
     } : undefined);
-    speak(correct ? `${t('feedback.success')} ${m.advice}` : t('feedback.wrongSpeech'));
   };
 
   const replay = () => {

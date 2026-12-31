@@ -165,6 +165,18 @@ it('announces and replays Polish cues for a letter and a syllable', () => {
   expect(loadProgress()[FIRST_READING_PROGRESS]).toContain('syllable:ma');
 });
 
+it('reads each answer result only once', () => {
+  setAudioUnlocked(true);
+  mount(undefined, quizPath());
+  const spoken = () => speakText.mock.calls.map(([text]) => text);
+  speakText.mockClear();
+  tap('O');
+  expect(spoken()).toEqual(['Spróbuj jeszcze raz']);
+  speakText.mockClear();
+  tap('A');
+  expect(spoken()).toEqual(['Brawo!']);
+});
+
 it('can be replayed after completion without resetting stored progress', () => {
   setSoundEnabled(false);
   for (const { id } of readingRounds) markItemComplete(FIRST_READING_PROGRESS, id);

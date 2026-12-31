@@ -153,10 +153,7 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
 
       if (tileIdx === correctIndex) {
         setIsLocked(true);
-        if (soundEnabled) {
-          speak(t('feedback.success'));
-          playSuccess();
-        }
+        playSuccess();
         recordTaskComplete(correctItem);
         showFeedback('success', () => {
           setWrongTileIdx(null);
@@ -165,10 +162,7 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
         });
       } else {
         setWrongTileIdx(tileIdx);
-        if (soundEnabled) {
-          speak(t('feedback.wrongSpeech'));
-          playWrong();
-        }
+        playWrong();
         showFeedback('wrong', () => setWrongTileIdx(null));
       }
     },
@@ -176,15 +170,12 @@ export function BaseItem({ values, style, renderContent, getItemLabel, categoryL
       isLocked,
       correctItem,
       correctIndex,
-      soundEnabled,
-      speak,
       playSuccess,
       playWrong,
       showFeedback,
       recordTaskComplete,
       advanceToNext,
       sessionFinished,
-      t,
     ]
   );
 

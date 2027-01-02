@@ -151,7 +151,7 @@ function GeographyExercise({ mode }) {
         <SessionComplete onReplay={replay} />
       ) : (
         <>
-          {isQuizMode && <h2>{instruction}</h2>}
+          {isQuizMode && index === startIndex && <h2>{instruction}</h2>}
           {soundEnabled && fullPrompt && (
             <ListenButton onClick={() => speak(fullPrompt)} />
           )}

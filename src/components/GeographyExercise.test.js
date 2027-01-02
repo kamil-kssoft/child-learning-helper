@@ -142,7 +142,10 @@ test('capitals quiz uses the menu count, retries, listens, and auto-advances', (
   expect(loadProgress()[CAPITALS_PROGRESS]).toEqual(['FR']);
   act(() => jest.advanceTimersByTime(1200));
   expect(container.querySelector('.geography-prompt').textContent).toContain('Hiszpania');
+  expect(container.textContent).not.toContain('Która stolica pasuje do kraju?');
   expect(spoken().at(-1)).toBe('Hiszpania');
+  tap(button('Posłuchaj'));
+  expect(spoken().at(-1)).toBe('Która stolica pasuje do kraju? Hiszpania');
 });
 
 test('outlines learn shows a large silhouette with the country name', () => {
@@ -180,6 +183,7 @@ test('outlines quiz reads the instruction only at the start and lets each name b
   expect(container.querySelector('.feedback-status').textContent).toContain('Brawo!');
   act(() => jest.advanceTimersByTime(1200));
   expect(container.querySelector('.geography-outline').getAttribute('src')).toBe('/img/country-outlines/es.svg');
+  expect(container.textContent).not.toContain('Który kraj ma ten kontur?');
   expect(spoken().filter((text) => text === 'Który kraj ma ten kontur?')).toHaveLength(1);
   tap(button('Posłuchaj'));
   expect(spoken().at(-1)).toBe('Który kraj ma ten kontur?');
@@ -211,5 +215,6 @@ test('a finished capitals session can be replayed without clearing progress', ()
   expect(loadProgress()[CAPITALS_PROGRESS]).toHaveLength(58);
   tap(button('Zagraj jeszcze raz'));
   expect(container.querySelector('.geography-prompt').textContent).toContain('Francja');
+  expect(container.textContent).toContain('Która stolica pasuje do kraju?');
   expect(loadProgress()[CAPITALS_PROGRESS]).toHaveLength(58);
 });

@@ -22,6 +22,8 @@ import Counting from './components/Counting';
 import PictureMath from './components/PictureMath';
 import Clocks from './components/Clocks';
 import Flags from './components/Flags';
+import CountryCapitals from './components/CountryCapitals';
+import CountryOutlines from './components/CountryOutlines';
 import BasicWords from './components/BasicWords';
 import DailyScenes from './components/DailyScenes';
 import Games from './components/Games';
@@ -60,6 +62,8 @@ function App() {
           <Route path="/math" element={<PictureMath />} />
           <Route path="/clocks/:kind/:direction" element={<Clocks />} />
           <Route path="/flags" element={<Flags />} />
+          <Route path="/capitals" element={<CountryCapitals />} />
+          <Route path="/country-outlines" element={<CountryOutlines />} />
           <Route path="/basic-words" element={<BasicWords />} />
           <Route path="/daily-scenes" element={<DailyScenes />} />
           <Route path="/games/:mode?" element={<Games />} />

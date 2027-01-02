@@ -35,6 +35,7 @@ import './ProgressBar.css';
 import { dailyScenes, weekScenes } from '../config/dailyScenes';
 import { CLOCK_MENU_ITEMS } from '../config/clocks';
 import { FIRST_READING_PATH, FIRST_READING_PROGRESS, readingRounds } from '../config/firstReading';
+import { CAPITALS_PROGRESS, countryItems, OUTLINES_PROGRESS } from '../config/countries';
 
 function Menu() {
   const t = useT();
@@ -127,6 +128,8 @@ function Menu() {
           { labelKey: 'menu.item.sports', icon: '⚽', path: '/sports?a=1', progressKey: 'sports', totalItems: sportItems.length },
           { labelKey: 'menu.item.instruments', icon: '🎸', path: '/instruments?a=1', progressKey: 'instruments', totalItems: instrumentItems.length },
           { labelKey: 'menu.item.flags', icon: '🏳️', path: '/flags?a=1', progressKey: 'flags', totalItems: flagItems.length },
+          { labelKey: 'menu.item.capitals', icon: '🏛️', path: '/capitals?a=1', progressKey: CAPITALS_PROGRESS, totalItems: countryItems.length },
+          { labelKey: 'menu.item.outlines', icon: '🗺️', path: '/country-outlines?a=1', progressKey: OUTLINES_PROGRESS, totalItems: countryItems.length },
         ],
       },
     ];

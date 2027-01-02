@@ -80,6 +80,8 @@ const pl = {
   'menu.item.sports': 'Sport',
   'menu.item.instruments': 'Instrumenty',
   'menu.item.flags': 'Flagi',
+  'menu.item.capitals': 'Stolice',
+  'menu.item.outlines': 'Kontury krajów',
 
   'back.menu': '← Menu',
   'back.aria': 'Wróć do menu',
@@ -194,6 +196,11 @@ const pl = {
   'basicWords.level3.theme': 'Na co dzień',
   'basicWords.level4.theme': 'Rodzina',
   'basicWords.level5.theme': 'Dom i szkoła',
+
+  'geography.capitals.instruction': 'Która stolica pasuje do kraju?',
+  'geography.outlines.instruction': 'Który kraj ma ten kontur?',
+  'geography.outlineAlt': 'Kontur kraju',
+  'geography.listen': 'Posłuchaj: {name}',
 };
 
 export default pl;

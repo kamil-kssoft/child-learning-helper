@@ -79,6 +79,8 @@ const it = {
   'menu.item.sports': 'Sport',
   'menu.item.instruments': 'Strumenti',
   'menu.item.flags': 'Bandiere',
+  'menu.item.capitals': 'Capitali',
+  'menu.item.outlines': 'Contorni dei paesi',
 
   'back.menu': '← Menu',
   'back.aria': 'Torna al menu',
@@ -183,6 +185,11 @@ const it = {
   'basicWords.level3.theme': 'Frasi quotidiane',
   'basicWords.level4.theme': 'Famiglia',
   'basicWords.level5.theme': 'Casa e scuola',
+
+  'geography.capitals.instruction': 'Quale capitale corrisponde a questo paese?',
+  'geography.outlines.instruction': 'Quale paese ha questo contorno?',
+  'geography.outlineAlt': 'Contorno del paese',
+  'geography.listen': 'Ascolta: {name}',
 };
 
 export default it;

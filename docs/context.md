@@ -6,6 +6,7 @@ Kolejne gry stosują wspólny przebieg sesji z [ADR 0002](adr/0002-exercise-sess
 
 - Trasy są rejestrowane w `src/App.js`, kategorie w `src/components/Menu.js`, a treści i generatory rund w `src/config/`.
 - Menu zapisuje `testMode`, `quizCount` i `randomize`. Kategorie katalogu dostają `count` i `randomize`. W nauce `count=1` pokazuje jedną kartę i przechodzi dalej po tapnięciu. W quizie `count` to liczba odpowiedzi z pola „Liczba elementów”.
+- Stolice (`/capitals`) i kontury krajów (`/country-outlines`) są kategoriami katalogu w „Świat i zabawa”, obok flag. Lista to 58 krajów z flag, bez Unii Europejskiej. Stolice pokazują nazwę kraju i wybór stolicy; kontury pokazują sylwetkę i wybór nazwy. Obie czytają `count` i `randomize`, zapisują postęp i wznawiają pierwszą nieukończoną pozycję.
 - Kurs pierwszego czytania jest celowo polski. Czyta `count` z menu: w nauce pokazuje kartę litery, sylaby albo wyrazu, w quizie bierze liczbę odpowiedzi z menu. Kolejność kursu zostaje stała, bez `randomize`.
 - Podstawowe słówka czytają tylko `randomize`. Codzienne scenki, matematyka, zegary i zabawy nie przełączają się między nauką a quizem z menu.
 - Teksty interfejsu znajdują się w `src/i18n/ui/`. `LocaleProvider` udostępnia język i tłumaczenia; `useAudio` uwzględnia język głosu i ustawienia odsłuchu.

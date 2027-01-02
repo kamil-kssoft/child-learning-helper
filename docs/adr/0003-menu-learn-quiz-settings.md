@@ -25,6 +25,7 @@ Postęp nauki i quizu tej samej kategorii jest wspólny, jeśli kurs zapisuje uk
 | Wejście | `count` | `randomize` |
 | --- | --- | --- |
 | Kategorie katalogu (`BaseItem`) oraz cyfry i litery | tak | tak |
+| Stolice i kontury krajów | tak | tak |
 | Polski alfabet i pierwsze czytanie | tak | nie; kolejność liter, sylab i wyrazów zostaje stała |
 | Podstawowe słówka | nie; zawsze cykl nauki | tak |
 | Codzienne scenki i dni tygodnia | nie; stała seria pytań | nie |

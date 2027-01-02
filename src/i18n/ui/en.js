@@ -79,6 +79,8 @@ const en = {
   'menu.item.sports': 'Sports',
   'menu.item.instruments': 'Instruments',
   'menu.item.flags': 'Flags',
+  'menu.item.capitals': 'Capitals',
+  'menu.item.outlines': 'Country outlines',
 
   'back.menu': '← Menu',
   'back.aria': 'Back to menu',
@@ -183,6 +185,11 @@ const en = {
   'basicWords.level3.theme': 'Daily phrases',
   'basicWords.level4.theme': 'Family',
   'basicWords.level5.theme': 'Home & school',
+
+  'geography.capitals.instruction': 'Which capital matches this country?',
+  'geography.outlines.instruction': 'Which country has this outline?',
+  'geography.outlineAlt': 'Country outline',
+  'geography.listen': 'Listen: {name}',
 };
 
 export default en;
